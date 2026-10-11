@@ -69,6 +69,7 @@
             <span class="yuki-player__name">{{ track.name }}</span>
             <span class="yuki-player__artist">{{ track.artist }}</span>
           </span>
+          <span v-if="track.fee === 1" class="yuki-player__vip" title="需登录网易云会员账号">VIP</span>
           <span class="yuki-player__dur">{{ formatDuration(track.duration) }}</span>
         </button>
       </li>
@@ -79,7 +80,7 @@
       <span v-if="!current" class="yuki-player__hint">点上方曲目播放</span>
     </div>
 
-    <p class="yuki-player__tip">VIP 与版权受限曲目按网易云官方规则播放</p>
+    <p class="yuki-player__tip">标 VIP 的曲目需在浏览器登录网易云会员账号后播放</p>
   </section>
 </template>
 
@@ -490,6 +491,19 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--color-ink-faint);
+}
+
+/* VIP 曲目（网易云 fee=1）：未登录访客播不了。只做标记、不做过滤 ——
+   同一浏览器里登录过网易云的访客（含会员）能正常播放，灰掉反而误导。 */
+.yuki-player__vip {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid var(--color-seal-border);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--color-seal);
 }
 
 /* iframe 占位区：真实播放器 fixed 覆盖其上 */

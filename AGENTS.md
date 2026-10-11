@@ -276,7 +276,7 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 |---|---|---|
 | `src/data/playlist.config.json` | 歌单 ID 的唯一配置点 | 换歌单只改这里，然后跑 `npm run sync:playlist` |
 | `scripts/sync-playlist.mjs` | 构建期抓网易云歌单 → `public/playlist.json` | **刻意不进 `npm run build`**（构建不应依赖外网）；抓取失败保留旧文件并 exit 1；歌单未变化跳过写入 |
-| `public/playlist.json` | 歌单数据（原始响应 618 KB → 裁剪 22 KB） | 生成型数据，禁止手改（同 `gallery.json`、`cipai.json`） |
+| `public/playlist.json` | 歌单数据（用户歌单 138 首约 18 KB） | 生成型数据，禁止手改（同 `gallery.json`、`cipai.json`） |
 | `src/components/YukiPlayer.vue` | 播放器 UI + 官方 iframe 的创建与定位 | iframe **不在模板里**，由脚本挂到 `<html>` 下 |
 | `BaseLayout.astro` | `<YukiPlayer client:idle transition:persist="yuki-player" />` | persist 名必须显式，且每页 SSR 都要输出该标记 |
 
@@ -298,21 +298,32 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 
 3. **音频直链已经拿不到**（2026-10-10 实测）：`/song/media/outer/url?id=X.mp3` 对试过的 4 首
    **全部 302 → `/404`**；未加密的 `/api/song/enhance/player/url` 返回 `code:-110`、`url:null`、`fee:1`，
-   即**必须带登录 Cookie**。故站内播放改走官方外链播放器 iframe；歌单元数据
-   （`/api/playlist/detail`，`code:200`、全量 200 首）仍免费可取，抓取脚本只用它。
+   即**必须带登录 Cookie**。故站内播放改走官方外链播放器 iframe，歌单元数据的正确取法见第 8 条。
 
 4. **歌单 JSON 的比较必须排除 `cover`**。网易云会在 `p1`~`p4.music.126.net` 之间轮换封面域名
    （实测资源路径完全一致、仅 host 不同），纳入比较会让每次执行都判为「有变化」、产生 `updatedAt` 假 diff。
 
-5. **`auto=1` 不保证自动出声**。headless 实测：真实点击后，带 `allow="autoplay"` 与不带都停在 `00:00`
-   （浏览器自动播放策略）。UI 因此按「点曲目 → 出现官方播放条（必要时点一下 ▶）」设计，
-   **不要向用户承诺点歌即响**；该结论**未在真实有头浏览器复核**。
+5. **`auto=1` 会真的自动出声，但只对「可播放」的曲目生效**（2026-10-11 用户在真实浏览器实测：
+   「有的可以自动播放，其余的播放不了」）。这修正了此前仅凭 headless 得出的保守结论 ——
+   headless 下带不带 `allow="autoplay"` 都停在 `00:00`，分辨不出可播与不可播。
+   能播的一点即响；VIP 且未登录的则不动。UI 仍保留官方播放条，必要时可手动点 ▶。
 
 6. **收起面板只隐藏 iframe（`display:none`）、不销毁**，音乐才会继续；触发钮上的朱砂小点即「正在播放」提示。
    销毁 iframe 会直接掐断播放。
 
-7. **`fee` 字段不要用来逐行标 VIP**。实测热歌榜 200 首里 `fee=0` 只有 3 首、`fee=1` 130 首、`fee=8` 67 首，
-   逐行标记等于噪音；改为面板底部一句统一说明。
+7. **VIP 曲目只做标记、不做过滤**（2026-10-11 按用户实际歌单调整）。官方外链播放器对未登录访客
+   只放免费歌，但**同一浏览器里登录过网易云（会员）的访客能正常播放 VIP 曲目** —— 灰掉或过滤反而误导。
+   现做法：`fee === 1` 的行加「VIP」小标 + 面板底部一句登录提示。实测用户歌单 138 首里
+   `fee=1` 65 首、`fee=8` 65 首、`fee=0` 仅 8 首。
+
+8. **`/api/playlist/detail` 对普通歌单只给前 10 首，必须改用 v3 接口**（2026-10-11 由用户发现
+   「歌单有 138 首却只抓到 10 首」后定位）。未登录请求普通歌单时，旧接口的 `trackCount` 与 `tracks`
+   **双双被压成 10**（实测同一个真实 138 首的歌单报 `trackCount: 10`），且**不报任何错**，因此极易漏掉；
+   只有官方榜单（热歌榜）才给全量，最初拿热歌榜验证时正是被这一点骗过。`/api/playlist/track/all`
+   已下线（`code 404`），`/api/playlist/detail?...&n=1000&s=0` 也没用。可行组合：
+   **`/api/v3/playlist/detail?id=X&n=1000&s=0`**（给真实 `trackCount` + 完整 `trackIds`，元素形如
+   `{id, v, at, ...}`，要取 `.id`）→ **分批 `/api/song/detail?ids=[...]`**（50 个一批避免 URL 过长，
+   返回含 `fee`）→ 按 `trackIds` 原顺序组装。`declaredCount` 与实际条数不等即说明有歌下架/无版权。
 
 **发布门禁**：`playlist.json` 是运行时会 fetch 的 dist 根级文件，已加入 `scripts/publish.ps1` 的
 `$required`（第 240 行）与线上 curl 校验表（第 427 行）。改完照例复核 BOM 与 PS 5.1 解析 ——
