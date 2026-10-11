@@ -329,3 +329,16 @@
   background-color: var(--color-seal-soft);
   font-weight: 600;
 }
+
+/* ── 站内音乐播放器的官方 iframe ──
+ * 该 iframe 由 src/components/YukiPlayer.vue 挂到 <html> 下，而不是留在 <body> 内：
+ * ClientRouter 换页用 body.replaceWith() 整体替换 <body>，被搬运的 iframe 会重载
+ * （实测搬运前后 contentWindow 不是同一对象），音乐必然中断。挂在 <html> 下可绕开。
+ * 这里的规则只是兜底，真实几何由脚本写 inline style —— 换页时 <head> 也会被整体
+ * 替换，只靠样式表会让 iframe 在换页瞬间丢掉定位（同 AGENTS.md 坑点八）。 */
+#yuki-player-frame {
+  position: fixed;
+  z-index: 40;
+  border: 0;
+  background: #fff;
+}

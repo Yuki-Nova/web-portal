@@ -3,6 +3,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.vue';
 import YukiSnow from '../components/YukiSnow.vue';
+import YukiPlayer from '../components/YukiPlayer.vue';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 
@@ -128,6 +129,12 @@ const SITE_NAME = "yuki's stop";
         才能用 fixed 覆盖全屏），且不能用 Vue 的 Teleport —— 见 AGENTS.md 坑点一。
         触发按钮在 Header 内（SearchTrigger），通过 shiro:open-search 事件通信。 */}
     <SearchModal client:idle />
+
+    <!-- 站内音乐播放器（左下角悬浮）。transition:persist 让组件跨客户端导航保活，
+         这样展开状态与当前曲目不会因换页丢失；真正出声的官方 iframe 由该组件
+         挂到 <html> 下（不随 <body> 被换掉），所以换页时音乐不中断。
+         注意 persist 值为显式命名，SSR 每页都要输出同一标记，故必须留在 BaseLayout。 -->
+    <YukiPlayer client:idle transition:persist="yuki-player" />
 
     <!-- 装饰性交互脚本（落印涟漪 Task 1.1 / 游丝光标 Task 1.2 / 宣纸微倾 Task 2.1+2.2）。
          Astro 会把这些 `<script src="...">` 作为模块打包，**每个页面只执行一次**；

@@ -265,3 +265,56 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 8. **View Transitions 会抹除运行时动态注入的 `<style>` 标签（2026-10-09）**：`ClientRouter` 换页时用新页面 SSR 的 `<head>` 替换当前文档，通过 `document.head.appendChild(style)`（如 `motion.js` 的 `injectStyle`）动态塞入的样式标签全部丢失。模块脚本（如 `ink-cursor.js`、`stamp-ripple.js`）只执行一次、状态标志位（`listening=true` / `bound=true`）依然保留，因此换页后不会重新执行注入逻辑。结果是 `#shiro-ink-cursor` 失去 `position: fixed`，降级为默认的 `position: static` 被挤在页面最底端（`top: 1000px+`），引发**首页面重合但子页面上鼠标与光标严重垂直错位**。**修复**：装饰性样式的核心定位与关键帧一律写入静态打包的 `src/styles/global.css`（Vite 产物跟随全站 link，换页永远保留），且在 `ensureCanvas()` 写入内联样式双重防御（`position: fixed; inset: 0; pointer-events: none; z-index: 160`）。
 
 **发布门禁**：本次**没有新增 dist 根级入口**（新脚本与新组件都被打进 `dist/_astro/` 的哈希文件），所以 `scripts/publish.ps1` 的 `$required` 与线上 curl 校验表**无需改动**。
+
+## 九、2026-10-10 新增：站内音乐播放器（网易云歌单）
+
+全站左下角常驻的悬浮播放器。折叠态是一枚印章钮（播放中带朱砂小点），展开是纸卡面板
+（可滚动曲目列表 + 官方播放条）。放左下角是因为右下角已被占用（首页抽诗签 `z-60`、文章页阅读印章 `z-40`）。
+本模块**不需要后端、不需要 Cookie、不改服务器**；音频流量直连网易云 CDN，不占本站服务器带宽。
+
+| 新增 | 作用 | 注意 |
+|---|---|---|
+| `src/data/playlist.config.json` | 歌单 ID 的唯一配置点 | 换歌单只改这里，然后跑 `npm run sync:playlist` |
+| `scripts/sync-playlist.mjs` | 构建期抓网易云歌单 → `public/playlist.json` | **刻意不进 `npm run build`**（构建不应依赖外网）；抓取失败保留旧文件并 exit 1；歌单未变化跳过写入 |
+| `public/playlist.json` | 歌单数据（原始响应 618 KB → 裁剪 22 KB） | 生成型数据，禁止手改（同 `gallery.json`、`cipai.json`） |
+| `src/components/YukiPlayer.vue` | 播放器 UI + 官方 iframe 的创建与定位 | iframe **不在模板里**，由脚本挂到 `<html>` 下 |
+| `BaseLayout.astro` | `<YukiPlayer client:idle transition:persist="yuki-player" />` | persist 名必须显式，且每页 SSR 都要输出该标记 |
+
+### 本轮的硬规则与坑点（都有实测证据）
+
+1. **官方播放器 iframe 必须挂在 `<html>` 下，不能留在 `<body>` 内**。`ClientRouter` 换页走
+   `swapBodyElement` 的 `document.body.replaceWith(newBody)`（`node_modules/astro/dist/transitions/swap-functions.js:42`），
+   整个 `<body>` 被替换；而**被 DOM 搬运的 iframe 会重载** —— 实测 `iframe.contentWindow` 在
+   `document.body.appendChild()` 前后**不是同一个对象**（`sameWindowProxy: false`），音乐必然中断。
+   挂到 `document.documentElement` 下可完全绕开这次替换：实测换页前埋的引用，在**连续 3 次客户端导航**
+   （文章页 → 归档 → 标签 → 首页）后仍为 `sameObject: true` / `sameContentWindow: true`。
+   副作用：`<html>` 的直接子元素虽不合规范，但 Chromium 实测可正常渲染
+   （`htmlChildTags: "HEAD,BODY,IFRAME"`，截图正常）；**Safari / Firefox 尚未实测**，换浏览器时先确认播放条可见。
+
+2. **iframe 的定位样式必须 inline + `global.css` 双写**。同第八节坑点八：换页时 `<head>` 被整体替换，
+   只靠样式表会在换页瞬间丢掉 `position: fixed`。`syncFrameRect()` 每次写 inline 几何，
+   `global.css` 的 `#yuki-player-frame` 只作兜底。另：面板**不要做 transform 位移/缩放动画**，
+   否则占位区 `getBoundingClientRect()` 随动画变化会让 iframe 对不齐（现只做透明度过渡）。
+
+3. **音频直链已经拿不到**（2026-10-10 实测）：`/song/media/outer/url?id=X.mp3` 对试过的 4 首
+   **全部 302 → `/404`**；未加密的 `/api/song/enhance/player/url` 返回 `code:-110`、`url:null`、`fee:1`，
+   即**必须带登录 Cookie**。故站内播放改走官方外链播放器 iframe；歌单元数据
+   （`/api/playlist/detail`，`code:200`、全量 200 首）仍免费可取，抓取脚本只用它。
+
+4. **歌单 JSON 的比较必须排除 `cover`**。网易云会在 `p1`~`p4.music.126.net` 之间轮换封面域名
+   （实测资源路径完全一致、仅 host 不同），纳入比较会让每次执行都判为「有变化」、产生 `updatedAt` 假 diff。
+
+5. **`auto=1` 不保证自动出声**。headless 实测：真实点击后，带 `allow="autoplay"` 与不带都停在 `00:00`
+   （浏览器自动播放策略）。UI 因此按「点曲目 → 出现官方播放条（必要时点一下 ▶）」设计，
+   **不要向用户承诺点歌即响**；该结论**未在真实有头浏览器复核**。
+
+6. **收起面板只隐藏 iframe（`display:none`）、不销毁**，音乐才会继续；触发钮上的朱砂小点即「正在播放」提示。
+   销毁 iframe 会直接掐断播放。
+
+7. **`fee` 字段不要用来逐行标 VIP**。实测热歌榜 200 首里 `fee=0` 只有 3 首、`fee=1` 130 首、`fee=8` 67 首，
+   逐行标记等于噪音；改为面板底部一句统一说明。
+
+**发布门禁**：`playlist.json` 是运行时会 fetch 的 dist 根级文件，已加入 `scripts/publish.ps1` 的
+`$required`（第 240 行）与线上 curl 校验表（第 427 行）。改完照例复核 BOM 与 PS 5.1 解析 ——
+本轮**再次踩到「程序化改写吃掉 BOM」**（改后前三字节变成 `60,35,10`），回补为 `239,187,191` 后
+`Parser::ParseFile` 通过。

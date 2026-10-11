@@ -1,0 +1,4 @@
+{
+  "playlistId": "3778678",
+  "_note": "把 playlistId 换成你自己的网易云歌单 ID（歌单链接 https://music.163.com/playlist?id=XXXXXXX 里的那串数字），改完执行 npm run sync:playlist 重新生成 public/playlist.json。"
+}

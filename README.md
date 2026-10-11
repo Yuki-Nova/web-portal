@@ -31,6 +31,7 @@
 | 拈阄·抽诗签 | `src/components/PoemFortune.vue` + `src/data/poem-quotes.json` | 首页右下角常驻，可抽签/前往品读/复制名句 |
 | 朱砂印阅读进度 | `src/components/ReadingSeal.vue` | 文章页滚动注墨、点击回顶 |
 | 随风碎雪 + 页脚开关 | `src/components/YukiSnow.vue` + `SnowToggle.vue` + `src/scripts/snow-state.js` | 默认开启，`localStorage['yuki-snow']` 持久化；减弱动效下停帧 |
+| 站内音乐播放器 | `src/components/YukiPlayer.vue` + `public/playlist.json` | 全站左下角常驻；歌单构建期抓取，出声交给网易云官方 iframe |
 
 约定（改这块前先看 `AGENTS.md` 第八节）：
 
@@ -48,6 +49,25 @@ npm run preview    # 预览构建产物，默认 http://localhost:4321
 ```
 
 环境：Node 24 + npm；本机 pnpm 位于 `D:\Myworksoftware\Node.js\node_global`。
+
+## 换歌单（站内音乐播放器）
+
+播放器在**全站左下角**：折叠态是一枚印章钮（播放中有朱砂小点），展开后是可滚动曲目列表，
+底部嵌网易云官方外链播放器。站内**不自建音乐后端、不需要 Cookie、不需要改动服务器** ——
+音频流量直连网易云 CDN，不消耗本站服务器带宽，只有约 22 KB 的歌单 JSON 走本域。
+
+```bash
+# 1. 改歌单 ID：src/data/playlist.config.json
+#    取歌单链接 https://music.163.com/playlist?id=XXXXXXX 里的数字
+# 2. 重新生成 public/playlist.json
+npm run sync:playlist
+# 3. 正常发布
+npm run pub
+```
+
+`npm run sync:playlist` **刻意不挂在 `npm run build` 上**：构建不应依赖外网。抓取失败时脚本会
+保留旧文件并以 exit 1 报错（不会把线上歌单清空）；歌单未变化时跳过写入（不产生假 diff）。
+`public/playlist.json` 与 `gallery.json` 同属「生成型数据」，**不要手改**。
 
 ## 发布（本地构建 → 上传服务器）
 
@@ -118,7 +138,9 @@ src/
     ├── tokens.css         设计令牌（含 poetry 组件兼容层）
     └── global.css         纸墨卡片、印章徽标、文章正文排版
 public/cipai.json          153 词牌数据（构建期随 dist 一起发布）
+public/playlist.json       站内播放器歌单（由 scripts/sync-playlist.mjs 生成，禁止手改）
 scripts/new-post.mjs       新建博文脚手架（npm run new）
+scripts/sync-playlist.mjs  抓网易云歌单生成 playlist.json（npm run sync:playlist；不进 build）
 scripts/sync-poetry-wall.mjs 由 content/blog 生成 poetry-wall.json（npm run sync，build 前自动跑）
 scripts/publish.ps1        一键发布：git 基线 → 构建 → 断言 → 打包 → 上传 → 校验
 scripts/extract-gallery.js 从旧相册静态快照抽取 gallery.json
@@ -129,6 +151,9 @@ scripts/extract-gallery.js 从旧相册静态快照抽取 gallery.json
 - 主域 `yukinova.top`：Nginx 托管本工程 `dist/` 静态产物。
 - 相册写操作（保存分类 / 删除 OSS 图片 / 实时同步）依赖 `/api/*` → Nginx 反代到 `images-server`（127.0.0.1:3000）。后端不可达时前端静默退回构建期静态快照。
 - 词牌数据更新 = 重新生成 `public/cipai.json` 后重新构建（或只替换该文件），无需后端。
+- 站内播放器不需要任何后端：歌单在构建期抓成 `public/playlist.json`，播放由浏览器直接加载
+  `music.163.com` 的官方外链播放器完成。访客浏览器需能访问 `music.163.com`，否则只有播放条不显示，
+  其余站点功能不受影响（面板会停留在「点上方曲目播放」）。
 
 ## 已知问题
 
