@@ -13,7 +13,7 @@
 | 链接完整性 | 诗词墙 81/81 个 slug 命中 `dist/posts/`；金句标题 81/81 命中博客 frontmatter |
 | 运行时 | 岛数：`/` 7、`/archives` 6、`/poetry` 8、文章页 8；客户端换页后 `agent-browser errors` 为空；播放器 iframe 换页后仍为同一对象 |
 | 版本 | Astro 5.18.2 / Vue 3.5.43 / Tailwind 3.4.19 |
-| Git | `main` 工作区干净；`origin/main` 落后本地 **3 个提交**（`faa062d`、`90559df` 与本次文档同步），均未推送 |
+| Git | `main` 工作区干净；本地有 4 个提交未推送（`git log origin/main..main`：播放器 2 个 + 文档同步 + VIP 播放修复） |
 | 线上 | 首页、`/search-index.json`（26,400 字节，SHA-256 与本地产物相同）、`/rss.xml`、`/sitemap-index.xml` 均 200；**`/playlist.json` 404** → 10-11 的站内播放器两个提交**尚未发布**，需跑 `npm run pub` |
 
 ## 做什么
@@ -43,7 +43,7 @@
 | 拈阄·抽诗签 | `src/components/PoemFortune.vue` + `src/data/poem-quotes.json` | 首页右下角常驻，可抽签/前往品读/复制名句 |
 | 朱砂印阅读进度 | `src/components/ReadingSeal.vue` | 文章页滚动注墨、点击回顶 |
 | 随风碎雪 + 页脚开关 | `src/components/YukiSnow.vue` + `SnowToggle.vue` + `src/scripts/snow-state.js` | 默认开启，`localStorage['yuki-snow']` 持久化；减弱动效下停帧 |
-| 站内音乐播放器 | `src/components/YukiPlayer.vue` + `public/playlist.json` | 全站左下角常驻；歌单构建期抓取，出声交给网易云官方 iframe |
+| 站内音乐播放器 | `src/components/YukiPlayer.vue` + `public/playlist.json` | 全站左下角常驻；歌单构建期抓取，非 VIP 走网易云官方 iframe，VIP 行走新标签页 |
 
 约定（改这块前先看 `AGENTS.md` 第八节）：
 
@@ -67,8 +67,9 @@ npm run preview    # 预览构建产物，默认 http://localhost:4321
 播放器在**全站左下角**：折叠态是一枚印章钮（播放中有朱砂小点），展开后是可滚动曲目列表，
 底部嵌网易云官方外链播放器。站内**不自建音乐后端、不需要 Cookie、不需要改动服务器** ——
 音频流量直连网易云 CDN，不消耗本站服务器带宽，只有歌单 JSON（当前 138 首约 18 KB）走本域。
-标 `VIP` 的曲目需要访客**在自己的浏览器里登录网易云会员账号**才能播放（登录状态由 `music.163.com`
-的 Cookie 决定，站点侧无法代办）；未登录访客可听免费与低音质免费的曲目。
+标 `VIP`（`fee=1`，65 首）的行点击会**在新标签页打开网易云歌曲页**：站内嵌的播放器属第三方上下文，
+浏览器不会把登录 Cookie 送进 iframe，页面内无论是否登录都拿不到会员身份（表现为「点了没反应」）。
+新标签页是顶层页面，登录会员后即可播放。`fee=0` 与 `fee=8`（共 73 首）仍由站内播放条直接出声。
 
 ```bash
 # 1. 改歌单 ID：src/data/playlist.config.json

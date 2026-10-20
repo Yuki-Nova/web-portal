@@ -57,7 +57,29 @@
     <p v-else-if="error" class="yuki-player__state">{{ error }}</p>
     <ol v-else class="yuki-player__tracks">
       <li v-for="(track, index) in tracks" :key="track.id">
+        <!-- VIP（fee=1）：站内 iframe 属第三方上下文，拿不到登录 Cookie，
+             只能在新标签页（顶层）用官方页面播放，故这里是 <a> 而不是 <button> -->
+        <a
+          v-if="track.fee === 1"
+          class="yuki-player__track"
+          :class="{ 'is-current': current && current.id === track.id }"
+          :href="songUrl(track)"
+          target="_blank"
+          rel="noopener noreferrer"
+          :aria-label="`在网易云打开 ${track.name}`"
+          @click="onVipClick(track)"
+        >
+          <span class="yuki-player__idx">{{ index + 1 }}</span>
+          <span class="yuki-player__meta">
+            <span class="yuki-player__name">{{ track.name }}</span>
+            <span class="yuki-player__artist">{{ track.artist }}</span>
+          </span>
+          <span class="yuki-player__vip" title="需网易云会员；在顶层新标签页播放">VIP</span>
+          <span class="yuki-player__ext" aria-hidden="true">↗</span>
+          <span class="yuki-player__dur">{{ formatDuration(track.duration) }}</span>
+        </a>
         <button
+          v-else
           type="button"
           class="yuki-player__track"
           :class="{ 'is-current': current && current.id === track.id }"
@@ -69,7 +91,6 @@
             <span class="yuki-player__name">{{ track.name }}</span>
             <span class="yuki-player__artist">{{ track.artist }}</span>
           </span>
-          <span v-if="track.fee === 1" class="yuki-player__vip" title="需登录网易云会员账号">VIP</span>
           <span class="yuki-player__dur">{{ formatDuration(track.duration) }}</span>
         </button>
       </li>
@@ -78,9 +99,16 @@
     <!-- iframe 的几何占位：真实的官方播放器由脚本 fixed 覆盖在此区域之上 -->
     <div ref="slotRef" class="yuki-player__slot">
       <span v-if="!current" class="yuki-player__hint">点上方曲目播放</span>
+      <span v-else-if="current.fee === 1" class="yuki-player__hint">VIP 曲目已在新标签页打开</span>
     </div>
 
-    <p class="yuki-player__tip">标 VIP 的曲目需在浏览器登录网易云会员账号后播放</p>
+    <p v-if="notice" class="yuki-player__notice">{{ notice }}</p>
+
+    <p class="yuki-player__tip">
+      标 VIP 的行点击会在新标签页打开网易云歌曲页：浏览器不把登录 Cookie 送进本站嵌的第三方
+      iframe，页面内拿不到会员身份（表现为点了没反应）。
+      <a v-if="playlistUrl" :href="playlistUrl" target="_blank" rel="noopener noreferrer">在网易云查看歌单 ↗</a>
+    </p>
   </section>
 </template>
 
@@ -100,9 +128,18 @@ let cachedPlaylist = null;
 const open = ref(false);
 const loading = ref(false);
 const error = ref('');
+const notice = ref('');
 const playlist = ref(cachedPlaylist);
 /** 当前播放曲目 */
 const current = ref(null);
+
+const playlistUrl = computed(() =>
+  playlist.value && playlist.value.id ? `https://music.163.com/playlist?id=${playlist.value.id}` : ''
+);
+
+function songUrl(track) {
+  return `https://music.163.com/song?id=${track.id}`;
+}
 
 const slotRef = ref(null);
 /** 官方播放器 iframe，挂在 <html> 下 */
@@ -195,7 +232,34 @@ function syncFrameRect() {
   frame.style.height = `${Math.round(rect.height)}px`;
 }
 
+function stop() {
+  current.value = null;
+  notice.value = '';
+  if (frameEl) {
+    frameEl.removeAttribute('src');
+    frameEl.removeAttribute('data-song-id');
+    frameEl.style.display = 'none';
+  }
+}
+
+/**
+ * VIP（fee=1）曲目：
+ * 站内 iframe 属第三方上下文，浏览器不会把 SameSite=Lax 的 MUSIC_U 登录 Cookie
+ * 发给 iframe 里的请求，页面内无论是否登录都拿不到会员身份 —— 表现就是点了没反应。
+ * 因此 VIP 行是 <a target="_blank">，由顶层页面播放；这里只负责选中态与提示。
+ */
+function onVipClick(track) {
+  if (frameEl) {
+    frameEl.removeAttribute('src');
+    frameEl.removeAttribute('data-song-id');
+    frameEl.style.display = 'none';
+  }
+  current.value = track;
+  notice.value = 'VIP 曲目已在新标签页打开：站内嵌播放器拿不到网易云登录态，需在那里点按播放（浏览器登录会员后即生效）。';
+}
+
 function play(track) {
+  notice.value = '';
   current.value = track;
   const frame = ensureFrame();
   const songId = String(track.id);
@@ -205,15 +269,6 @@ function play(track) {
     frame.src = `https://music.163.com/outchain/player?type=2&id=${songId}&auto=1&height=66`;
   }
   nextTick(syncFrameRect);
-}
-
-function stop() {
-  current.value = null;
-  if (frameEl) {
-    frameEl.removeAttribute('src');
-    frameEl.removeAttribute('data-song-id');
-    frameEl.style.display = 'none';
-  }
 }
 
 function toggle() {
@@ -444,6 +499,17 @@ onBeforeUnmount(() => {
   background-color: var(--color-seal-soft);
 }
 
+.yuki-player__track {
+  text-decoration: none;
+  color: inherit;
+}
+
+.yuki-player__ext {
+  flex: none;
+  font-size: 10px;
+  color: var(--color-seal);
+}
+
 .yuki-player__track.is-current {
   color: var(--color-seal);
   background-color: var(--color-seal-soft);
@@ -530,6 +596,28 @@ onBeforeUnmount(() => {
   font-size: 11px;
   line-height: 1.4;
   color: var(--color-ink-faint);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.yuki-player__tip code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.yuki-player__tip a {
+  color: var(--color-seal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.yuki-player__notice {
+  flex: none;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--color-seal);
+  background-color: var(--color-seal-soft);
   border-top: 1px solid var(--color-border-subtle);
 }
 

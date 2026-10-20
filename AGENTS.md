@@ -277,7 +277,7 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 | `src/data/playlist.config.json` | 歌单 ID 的唯一配置点 | 换歌单只改这里，然后跑 `npm run sync:playlist` |
 | `scripts/sync-playlist.mjs` | 构建期抓网易云歌单 → `public/playlist.json` | **刻意不进 `npm run build`**（构建不应依赖外网）；抓取失败保留旧文件并 exit 1；歌单未变化跳过写入 |
 | `public/playlist.json` | 歌单数据（用户歌单 138 首约 18 KB） | 生成型数据，禁止手改（同 `gallery.json`、`cipai.json`） |
-| `src/components/YukiPlayer.vue` | 播放器 UI + 官方 iframe 的创建与定位 | iframe **不在模板里**，由脚本挂到 `<html>` 下 |
+| `src/components/YukiPlayer.vue` | 播放器 UI + 官方 iframe 的创建与定位 | iframe **不在模板里**，由脚本挂到 `<html>` 下；**VIP（`fee=1`）行走 `<a target="_blank">` 新标签页播放**，见下方坑点 7 |
 | `BaseLayout.astro` | `<YukiPlayer client:idle transition:persist="yuki-player" />` | persist 名必须显式，且每页 SSR 都要输出该标记 |
 
 ### 本轮的硬规则与坑点（都有实测证据）
@@ -311,10 +311,14 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 6. **收起面板只隐藏 iframe（`display:none`）、不销毁**，音乐才会继续；触发钮上的朱砂小点即「正在播放」提示。
    销毁 iframe 会直接掐断播放。
 
-7. **VIP 曲目只做标记、不做过滤**（2026-10-11 按用户实际歌单调整）。官方外链播放器对未登录访客
-   只放免费歌，但**同一浏览器里登录过网易云（会员）的访客能正常播放 VIP 曲目** —— 灰掉或过滤反而误导。
-   现做法：`fee === 1` 的行加「VIP」小标 + 面板底部一句登录提示。实测用户歌单 138 首里
-   `fee=1` 65 首、`fee=8` 65 首、`fee=0` 仅 8 首。
+7. **VIP 曲目改走「新标签页」，不要留在站内 iframe**（2026-10-20 由用户实测修正 10-11 的结论）。
+   10-11 曾假设「同一浏览器登录过网易云的访客能在嵌播放器里播 VIP」，**实测不成立**：点击 VIP 曲目后
+   播放条停在 `00:00`、无任何声响，即使已登录会员并刷新。根因是**第三方上下文的 Cookie**：站内
+   iframe 到 `music.163.com` 属跨站，浏览器不会把 `SameSite=Lax` 的 `MUSIC_U` 登录 Cookie 发进去，
+   播放器拿到的是未登录身份（免费曲目不受影响，所以只有 VIP 行「点了没反应」）。
+   现做法：`fee === 1` 的行渲染成 `<a target="_blank" href="https://music.163.com/song?id=<id>">`，
+   点击后在**顶层新标签页**播放（Cookie 正常携带）；面板用 `notice` 说明原因，并保留「在网易云查看歌单」链接。
+   **不要把 VIP 行改回 `<button>` + 嵌 iframe**；`fee=0` / `fee=8` 仍走原 iframe。
 
 8. **`/api/playlist/detail` 对普通歌单只给前 10 首，必须改用 v3 接口**（2026-10-11 由用户发现
    「歌单有 138 首却只抓到 10 首」后定位）。未登录请求普通歌单时，旧接口的 `trackCount` 与 `tracks`
@@ -336,15 +340,15 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 
 | 项 | 实测 |
 |---|---|
-| 仓库 | `main` 工作区干净；`origin/main` 落后本地 **3 个提交**（`faa062d`、`90559df` 与本次文档同步），均未推送 |
+| 仓库 | `main` 工作区干净；本地有 **4 个提交未推送**（`git log origin/main..main`：播放器 2 个 + 文档同步 + VIP 播放修复） |
 | 构建 | `npm run build` 全绿：107 页 / 7.9s；`dist/` 148 个文件 / 4,747 KB；HTML 108 个 / 2,863 KB；`tar.gz` 654 KB |
 | 内容 | 文章 81、诗词墙 81、金句 81、相册 353、词牌 153、歌单 138（VIP 65 / 付费 65 / 免费 8） |
 | 一致性 | 诗词墙 slug 81/81 命中 `dist/posts/`；金句标题 81/81 命中 frontmatter；`dist/posts/` 目录数 == `src/content/blog/*.md` == 81 |
-| 运行时 | 岛数 `/` 7、`/archives` 6、`/poetry` 8、文章页 8；`agent-browser errors` 为空；播放器可列出 138 首、首次点曲才创建 iframe、客户端换页后仍为同一对象且全局仅 1 个 |
+| 运行时 | 岛数 `/` 7、`/archives` 6、`/poetry` 8、文章页 8；`agent-browser errors` 为空；播放器 138 首 = 65 个 VIP 新标签页链接 + 73 个站内 iframe 按钮，非 VIP 首次点曲才创建 iframe、客户端换页后仍为同一对象且全局仅 1 个 |
 | 线上 | 首页、`/search-index.json`（26,400 字节，SHA-256 与本地产物相同）、`/rss.xml`、`/sitemap-index.xml` 均 200；**`/playlist.json` 404** |
 
 待办（涉及推送/发布，需用户确认后执行）：
 
 1. `npm run pub` 发布 10-11 的站内播放器改动；发布脚本的校验表已含 `/playlist.json`，缺文件会直接 BAD。
-2. `git push origin main` 推送上述 3 个提交。
+2. `git push origin main` 推送上述 4 个提交。
 3. README 中原先指向 `../docs/*.md` 的链接已确认失效（`../docs` 不存在），2026-10-20 已清理并改为指向本地文档。
