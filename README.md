@@ -2,7 +2,19 @@
 
 把原本各自为政的四个站点（Hexo 博客 / Express 相册 / Vue3 诗词工具 / Bookswich）整合为**一个 Astro 静态门户**，共享一套布局与设计令牌，由 Nginx 直接分发静态文件，以降低阿里云 ECS（1.6G 内存）上的常驻进程开销。
 
-规划源头见 [../docs/FRONTEND_REDESIGN_PLAN.md](../docs/FRONTEND_REDESIGN_PLAN.md) 与 [../docs/WEBSITE_ARCHITECTURE.md](../docs/WEBSITE_ARCHITECTURE.md)。
+规划源头文档（原 `../docs/FRONTEND_REDESIGN_PLAN.md`、`../docs/WEBSITE_ARCHITECTURE.md`、`../docs/INTEGRATION_PLAN.md`）已不在仓库内（2026-10-20 核实 `../docs` 不存在）——**现行约定以本项目 `AGENTS.md` 为准**，第六节「发布流程」与第八、九节覆盖了上线后的全部事实。
+
+## 当前状态（2026-10-20 核实）
+
+| 项 | 实测值 |
+|---|---|
+| 构建 | `npm run build` 全绿，**107 页**（7.9s）；`dist/` 148 个文件 / 4,747 KB，其中 HTML 108 个 / 2,863 KB，`tar.gz` 654 KB |
+| 内容 | 文章 81 篇、诗词墙 81 首、金句 81 条、相册 353 张、词牌 153、歌单 138 首（`fee=1` 65 / `fee=8` 65 / `fee=0` 8） |
+| 链接完整性 | 诗词墙 81/81 个 slug 命中 `dist/posts/`；金句标题 81/81 命中博客 frontmatter |
+| 运行时 | 岛数：`/` 7、`/archives` 6、`/poetry` 8、文章页 8；客户端换页后 `agent-browser errors` 为空；播放器 iframe 换页后仍为同一对象 |
+| 版本 | Astro 5.18.2 / Vue 3.5.43 / Tailwind 3.4.19 |
+| Git | `main` 工作区干净；`origin/main` 落后本地 **3 个提交**（`faa062d`、`90559df` 与本次文档同步），均未推送 |
+| 线上 | 首页、`/search-index.json`（26,400 字节，SHA-256 与本地产物相同）、`/rss.xml`、`/sitemap-index.xml` 均 200；**`/playlist.json` 404** → 10-11 的站内播放器两个提交**尚未发布**，需跑 `npm run pub` |
 
 ## 做什么
 
@@ -95,7 +107,7 @@ pwsh -NoProfile -File scripts\publish.ps1 -DryRun
 | `-NoVerify` | 跳过发布后的 curl 校验 |
 | `-SshHost` / `-RemoteRoot` | 默认 `root@121.43.153.125` / `/www/wwwroot/yukinova.top-new` |
 
-脚本的 8 步：前置检查（含免密 SSH 探测）→ git 基线 → `npm run build` → 产物断言 → `tar` 打包 → `scp` → 远端解压覆盖 + `chown www:www` + 缺失门禁 → curl 校验 7 条 URL（含最新一篇的中文 slug）并比对线上/本地 `search-index.json` 字节数。
+脚本的 8 步：前置检查（含免密 SSH 探测）→ git 基线 → `npm run build` → 产物断言 → `tar` 打包 → `scp` → 远端解压覆盖 + `chown www:www` + 缺失门禁 → curl 校验 10 条固定 URL + 最新一篇（共 11 条，含中文 slug）并比对线上/本地 `search-index.json` 字节数。
 
 **前置（一次性）**：部署 SSH 公钥，之后全程免密。
 
@@ -111,13 +123,13 @@ npm run build
 pwsh -NoProfile -File scripts\publish.ps1 -SkipBuild
 ```
 
-发布细节与两个已踩的坑（Windows `bsdtar` 的 CRLF 清单、PowerShell 管道进 `ssh` 的 CRLF）见 [AGENTS.md](AGENTS.md) 第六节。
+发布细节与六个已踩的坑（Windows `bsdtar` 的 CRLF 清单、PowerShell 管道进 `ssh` 的 CRLF、文件模式、清单空行、BOM、`-DryRun` 守卫）见 [AGENTS.md](AGENTS.md) 第六节。
 
 ## 技术栈
 
-- **Astro 5.18**（`output: 'static'`，当前 107 个静态页面）
-- **Vue 3.5 Islands**（填词引擎、相册、诗词墙、搜索、主题切换、飘雪开关、抽诗签、阅读印章等交互孤岛；**岛数随功能增减，不要记死某个数字**）
-- **Tailwind CSS 3.4**（配置式主题，颜色全部走 CSS 变量）
+- **Astro 5.18.2**（`output: 'static'`，当前构建 107 个静态页面）
+- **Vue 3.5.43 Islands**（填词引擎、相册、诗词墙、搜索、主题切换、飘雪开关、抽诗签、阅读印章、笺纸卡片、站内播放器等交互孤岛；**岛数随功能增减，不要记死某个数字**——2026-10-20 实测 `/` 7、`/archives` 6、`/poetry` 8、文章页 8）
+- **Tailwind CSS 3.4.19**（配置式主题，颜色全部走 CSS 变量）
 - 设计系统「纸墨·新文人」：`src/styles/tokens.css` 是唯一令牌源
 
 ## 目录结构
@@ -133,7 +145,7 @@ src/
 ├── scripts/               客户端装饰性交互（motion.js 为降级/换页基础设施 + 四个原生脚本）
 ├── components/
 │   ├── poetry/            填词案头 UI（自 poetry_tool 迁移）
-│   └── *.astro|vue        全站组件（Header/Footer/侧栏/相册/诗词墙/搜索/诗签/阅读印章/飘雪）
+│   └── *.astro|vue        全站组件（Header/Footer/侧栏/相册/诗词墙/搜索/诗签/阅读印章/飘雪/播放器）
 ├── layouts/BaseLayout.astro
 ├── pages/                 路由
 └── styles/
@@ -175,8 +187,7 @@ scripts/extract-gallery.js 从旧相册静态快照抽取 gallery.json
 
 ## 相关文档
 
-- 顶层重构规划：[../docs/FRONTEND_REDESIGN_PLAN.md](../docs/FRONTEND_REDESIGN_PLAN.md)
-- 四站事实基准：[../docs/WEBSITE_ARCHITECTURE.md](../docs/WEBSITE_ARCHITECTURE.md)
-- 静态化实施记录：[../docs/INTEGRATION_PLAN.md](../docs/INTEGRATION_PLAN.md)
 - 项目开发约定与坑点：[AGENTS.md](AGENTS.md)
-- 上线部署方案：[DEPLOY.md](DEPLOY.md)
+- 上线部署方案与首次接管记录：[DEPLOY.md](DEPLOY.md)
+- 可交互层规划与验收清单（全部完成）：[TODO-INTERACTIVE.md](TODO-INTERACTIVE.md)
+- 同级工作区总览：[../README.md](../README.md)

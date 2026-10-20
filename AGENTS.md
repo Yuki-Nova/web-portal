@@ -7,7 +7,7 @@
 - 本工程是 `yukinova.top` 主域的**唯一门户**，输出纯静态产物，由 Nginx 托管。
 - **`src/poetry-engine/` 是填词引擎的唯一权威源**（2026-10-03 拍板）。旧项目 `../poetry_tool/` 已冻结，只作历史参考，**不要再往旧仓库加功能**，否则两处继续漂移。
 - `bookswich` 不在本工程内，代码不合并、不改动；门户导航与名片页**不放入口**（2026-10-03 按用户要求移除，不要再加回）。
-- 旧 Hexo 博客（`../PortableHexo/blog`）的 80 篇文章已迁入 `src/content/blog/`，**新文章直接写这里**。
+- 旧 Hexo 博客（`../PortableHexo/blog`）的 81 篇文章已迁入 `src/content/blog/`，**新文章直接写这里**。
 
 ## 二、硬规则
 
@@ -95,7 +95,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   - `src/components/SearchModal.vue`：**去掉 `<Teleport>`**，改由 `BaseLayout.astro` 挂到 `<Footer />` 之后的 body 末尾，直接以 `fixed inset-0` 覆盖全屏（不在 `backdrop-blur` 容器内，无需 Teleport），并监听上述事件。
 
   **不要**把弹窗挪回 Header，也**不要**再加回 `<Teleport>`。若将来确需 Teleport，先跑上表的隔离实验确认。
-- **回归要点**：`agent-browser eval 'Array.from(document.body.children).map(e=>e.tagName).join(",")'` 在首页应包含 `HEADER,MAIN,FOOTER` 且顺序正确；`document.querySelectorAll("astro-island").length` 在 `/poetry` 页**当前为 5**（Header 内 2 + body 末尾搜索弹窗 1 + 填词工作台 1 + 韵书速查 1；2026-10-06 新增韵书速查后由 4 变 5），其他页面已经是另一套数字：BaseLayout 的 `YukiSnow` 与 Footer 的飘雪开关（2026-10-09 新增）让**每一页**都 +2，首页另有抽诗签、文章页另有阅读印章。**岛数会随功能增减而变化，不要把某个数字当判据**——真正的判据是 `body.children` 结构完好、且与实际岛数一致；注意 body 末尾本来就还有 Astro 自带的 `astro-route-announcer`（DIV）与游丝 canvas（`#shiro-ink-cursor`），它们不是岛。`agent-browser errors` 应为空；点击 Header 第二个按钮后 `input[placeholder]` 存在且输入关键词能出结果。
+- **回归要点**：`agent-browser eval 'Array.from(document.body.children).map(e=>e.tagName).join(",")'` 在首页应包含 `HEADER,MAIN,FOOTER` 且顺序正确；`document.querySelectorAll("astro-island").length` 在 `/poetry` 页**当前为 8**（Header 内 2 + body 末尾搜索弹窗 1 + 填词工作台 1 + 韵书速查 1 + 飘雪 1 + 页脚飘雪开关 1 + 站内播放器 1；2026-10-20 实测），其他页面各有自己的数字：`/` 7（另有抽诗签）、`/archives` 6、文章页 8（另有阅读印章与笺纸卡片导出）。**岛数会随功能增减而变化，不要把某个数字当判据**——真正的判据是 `body.children` 结构完好、且与实际岛数一致；注意 body 末尾本来就还有 Astro 自带的 `astro-route-announcer`（DIV）与游丝 canvas（`#shiro-ink-cursor`），它们不是岛。`agent-browser errors` 应为空；点击 Header 第二个按钮后 `input[placeholder]` 存在且输入关键词能出结果。
 
 ### 2. 大块数据不要内联进岛的 props（**已修**，2026-10-03）
 
@@ -107,7 +107,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 | 相册快照 | `/gallery.json`，由 `scripts/extract-gallery.js` 生成到 `public/`；进相册页时 fetch | 9.8 KB |
 | 词牌数据 | `/cipai.json`（既有） | 约 200 KB |
 
-**新增大块数据时照此办理**：放 `public/` 或做构建期端点，由客户端按需取，不要塞进组件 props。分页重构后当前为 105 页、HTML 原始合计 1,669 KB（重构前 87 页 5,118 KB）。
+**新增大块数据时照此办理**：放 `public/` 或做构建期端点，由客户端按需取，不要塞进组件 props。分页重构后 2026-10-20 实测为 107 页、HTML 108 个 / 2,863 KB（`dist/` 合计 148 个文件 / 4,747 KB；重构前 87 页 5,118 KB）。
 
 ### 3. 相册接口是「可选后端」
 
@@ -201,10 +201,10 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 **硬规则**
 
 1. 脚本在步骤 1 保证每次发布都有可回滚基线；未提供 `-Message` 时会自动提取变更文章标题（如“更新博文《xxx》”），亦可显式传 `-Message`。
-2. 产物断言不可绕过：必备文件（`index.html`/`404.html`/`search-index.json`/`gallery.json`/`cipai.json`/`rss.xml`/`robots.txt`/`sitemap-index.xml`/`og-default.png`）存在、`dist/posts/` 文章页数 == `src/content/blog/*.md` 篇数、html 数 ≥ 100。构建不完整必须拦下，不许上传。**新增前端入口时同步把文件名加进 `publish.ps1` 的 `$required` 与线上 curl 校验表**（2026-10-06 已随 SEO/RSS 补齐）。
+2. 产物断言不可绕过：必备文件（`index.html`/`404.html`/`search-index.json`/`gallery.json`/`cipai.json`/`playlist.json`/`rss.xml`/`robots.txt`/`sitemap-index.xml`/`og-default.png`，共 10 项，见 `$required` 第 239–240 行）存在、`dist/posts/` 文章页数 == `src/content/blog/*.md` 篇数、html 数 ≥ 100。构建不完整必须拦下，不许上传。**新增前端入口时同步把文件名加进 `publish.ps1` 的 `$required` 与线上 curl 校验表**（2026-10-06 随 SEO/RSS、2026-10-10 随歌单补齐）。
 3. 落位后有完整性门禁：远端 `REMOTE_MISSING` 必须为 0，否则中止。
 4. `-Prune`（删远端多余文件）**默认关闭**，开启前先看脚本打印的待删清单并确认。当前站点根无不可变属性文件，逻辑上安全。
-5. 发布后脚本会 curl 校验 7 条 URL（含最新一篇的**中文 slug**）并比对线上/本地 `search-index.json` 字节数；出现 BAD 不自动回滚，按摘要里的回滚命令处理。
+5. 发布后脚本会 curl 校验 **10 条固定 URL + 最新一篇（共 11 条，含中文 slug）** 并比对线上/本地 `search-index.json` 字节数；出现 BAD 不自动回滚，按摘要里的回滚命令处理。
 6. **博文与诗词唯一事实源**：新文章直接写 `src/content/blog/<标题>.md`，可用 `npm run new "标题"` 脚手架创建。`src/data/poetry-wall.json` 已改为构建期与发布期由 `scripts/sync-poetry-wall.mjs` 自动同步，**禁止手工编辑该 JSON 文件**。发布执行 `npm run pub`（即 `pwsh -NoProfile -File scripts\publish.ps1`）一键提交、同步、构建、部署与校验。
 7. **诗词墙跳转 slug 的唯一权威源是内容集合的 `post.id`**：`src/pages/poems/index.astro` 在构建期用 `getCollection('blog')` 按标题映射后注入岛的 props。**禁止用文件名或标题推导 slug** —— Astro 的 glob loader 会小写化 ASCII 并删掉 `.`/`·`/`，` 等标点（`Eden.md` → `eden`、`永遇乐.voyager_01.md` → `永遇乐voyager_01`）。2026-10-04 曾用「空格换短横线」的近似算法，导致诗词墙 **39/81 个链接 404**。改动此处后，务必比对 `dist/poems/index.html` 的 props 里所有 slug 与 `dist/posts/` 的目录名（应 81/81 命中）。
 
@@ -217,7 +217,7 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 - **`scripts/publish.ps1` 必须保存为 UTF-8 with BOM**：Windows PowerShell 5.1 没有 BOM 时按系统 ANSI 代码页解码整个文件，中文被解错后直接抛 **60 个解析错误**（`Unexpected token '}'`），脚本完全无法运行（2026-10-04 实测）。用编辑器另存时注意别把 BOM 丢掉；`pwsh` 7 不受影响，所以只用 7 测试会漏掉这个坑。**2026-10-06 补充实测：程序化改写（本机用的编辑工具）会静默吃掉 BOM**，改完必须验字节：`[System.IO.File]::ReadAllBytes($p)[0..2]` 应为 `239,187,191`；并用 `powershell.exe -NoProfile` 跑一次 `Parser::ParseFile` 复核（PS 5.1 才是暴露这个坑的引擎）。
 - **任何会写文件的步骤都要在 `-DryRun` 下跳过**：`publish.ps1` 步骤 1 会跑 `sync-poetry-wall.mjs` 重写 `src/data/poetry-wall.json`，曾因缺 `-not $DryRun` 守卫让 dry-run 改动了工作区（2026-10-04 实测 mtime 变化）。
 
-**本机依赖**：Node 24 + `npm`、`git`、系统 `tar`/`curl`、`ssh`/`scp`（OpenSSH 9.5）。**本机没有 `rsync`**，所以是全量发布（当前 126 个文件 / tar 约 490 KB，上传约 1 秒）。
+**本机依赖**：Node 24 + `npm`、`git`、系统 `tar`/`curl`、`ssh`/`scp`（OpenSSH 9.5）。**本机没有 `rsync`**，所以是全量发布（2026-10-20 实测产物 148 个文件 / 4,747 KB，`tar.gz` 654 KB，上传约 1–2 秒）。
 
 ## 七、2026-10-06 新增的模块与入口
 
@@ -329,3 +329,22 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 `$required`（第 240 行）与线上 curl 校验表（第 427 行）。改完照例复核 BOM 与 PS 5.1 解析 ——
 本轮**再次踩到「程序化改写吃掉 BOM」**（改后前三字节变成 `60,35,10`），回补为 `239,187,191` 后
 `Parser::ParseFile` 通过。
+
+## 十、当前状态与待办（2026-10-20 核实）
+
+本节是唯一一份「截至某日」的现状快照；数值变化时直接改这里，不要散落到上文。
+
+| 项 | 实测 |
+|---|---|
+| 仓库 | `main` 工作区干净；`origin/main` 落后本地 **3 个提交**（`faa062d`、`90559df` 与本次文档同步），均未推送 |
+| 构建 | `npm run build` 全绿：107 页 / 7.9s；`dist/` 148 个文件 / 4,747 KB；HTML 108 个 / 2,863 KB；`tar.gz` 654 KB |
+| 内容 | 文章 81、诗词墙 81、金句 81、相册 353、词牌 153、歌单 138（VIP 65 / 付费 65 / 免费 8） |
+| 一致性 | 诗词墙 slug 81/81 命中 `dist/posts/`；金句标题 81/81 命中 frontmatter；`dist/posts/` 目录数 == `src/content/blog/*.md` == 81 |
+| 运行时 | 岛数 `/` 7、`/archives` 6、`/poetry` 8、文章页 8；`agent-browser errors` 为空；播放器可列出 138 首、首次点曲才创建 iframe、客户端换页后仍为同一对象且全局仅 1 个 |
+| 线上 | 首页、`/search-index.json`（26,400 字节，SHA-256 与本地产物相同）、`/rss.xml`、`/sitemap-index.xml` 均 200；**`/playlist.json` 404** |
+
+待办（涉及推送/发布，需用户确认后执行）：
+
+1. `npm run pub` 发布 10-11 的站内播放器改动；发布脚本的校验表已含 `/playlist.json`，缺文件会直接 BAD。
+2. `git push origin main` 推送上述 3 个提交。
+3. README 中原先指向 `../docs/*.md` 的链接已确认失效（`../docs` 不存在），2026-10-20 已清理并改为指向本地文档。

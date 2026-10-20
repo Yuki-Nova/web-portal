@@ -102,3 +102,11 @@
 | **Phase 3** | 文人雅趣核心功能 | 拈阄·抽诗签挂件 (`PoemFortune.vue`) | 首页抽取 81 篇诗词金句与跳转断言 |
 | **Phase 4** | 意境氛围与控制项 | 随风落雪微风交互 (`YukiSnow.vue`) + 状态持久化与减弱动效回退 | 鼠标排斥测试、开关状态与夜间模式适配 |
 | **Phase 5** | 全量构建与回归 | `npm run build` 全绿、产物样式与 View Transitions 换页无缝测试 | 确保 0 DOM 破损、无 `<Teleport>`、构建顺利通过 |
+
+---
+
+## 完成情况（2026-10-20 复核）
+
+5 个模块、8 个任务全部落地；`npm run build` 107 页全绿，本地 preview 实测岛数
+`/` 7、`/archives` 6、`/poetry` 8、文章页 8，`agent-browser errors` 为空。
+各项验收断言已并入 `AGENTS.md` 第四节，项目现状见 `README.md`「当前状态」。
