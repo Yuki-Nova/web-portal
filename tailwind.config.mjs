@@ -5,38 +5,44 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 颜色一律走 RGB 通道变量，否则 Tailwind 3 无法生成 /5、/15 这类透明度修饰符的类
-        // （背景/边框/分隔线的浅色底会静默消失）。通道变量定义见 src/styles/tokens.css。
+        // 颜色走 RGB 通道变量，保证 Tailwind 3 透明度修饰符正常生成
         canvas: 'rgb(var(--color-canvas-rgb) / <alpha-value>)',
         surface: 'rgb(var(--color-surface-rgb) / <alpha-value>)',
         'surface-elevated': 'rgb(var(--color-surface-elevated-rgb) / <alpha-value>)',
         ink: 'rgb(var(--color-ink-rgb) / <alpha-value>)',
         'ink-muted': 'rgb(var(--color-ink-muted-rgb) / <alpha-value>)',
         'ink-faint': 'rgb(var(--color-ink-faint-rgb) / <alpha-value>)',
-        // 边框色本身即极淡的半透明值，保持 var() 直引，不参与透明度计算
         'border-paper': 'var(--color-border)',
+        indigo: 'rgb(var(--indigo-rgb) / <alpha-value>)',
         seal: 'rgb(var(--color-seal-rgb) / <alpha-value>)',
         'seal-soft': 'var(--color-seal-soft)',
         amber: 'rgb(var(--color-amber-rgb) / <alpha-value>)',
       },
       fontFamily: {
-        serif: ['"Noto Serif SC"', '"Source Han Serif SC"', '"Songti SC"', 'STSong', 'serif'],
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        serif: ['"Zhuque Fangsong"', '"STFangsong"', '"FangSong"', '"仿宋"', '"Noto Serif SC"', '"Songti SC"', 'serif'],
+        poem: ['"LXGW WenKai"', '"Kaiti SC"', '"STKaiti"', '"KaiTi"', '"楷体"', 'serif'],
+        sans: ['"Noto Sans SC"', '"Source Han Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+        mono: ['"Sarasa Mono SC"', '"JetBrains Mono"', 'ui-monospace', 'Consolas', 'monospace'],
       },
-      boxShadow: {
-        'paper-sm': '0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)',
-        'paper': '0 1px 3px rgba(0, 0, 0, 0.05), 0 10px 30px rgba(0, 0, 0, 0.04)',
-        'paper-lg': '0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 20px 40px -4px rgba(0, 0, 0, 0.08)',
+      borderRadius: {
+        DEFAULT: '0px',
+        sm: '0px',
+        md: '0px',
+        lg: '0px',
       },
       keyframes: {
         'fade-in': {
           from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        'wenku-line': {
+          from: { transform: 'scaleX(0)' },
+          to: { transform: 'scaleX(1)' },
+        },
       },
       animation: {
-        'fade-in': 'fade-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'fade-in': 'fade-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both',
+        'wenku-line': 'wenku-line 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both',
       },
     },
   },

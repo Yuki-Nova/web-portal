@@ -8,25 +8,25 @@ interface Props {
 
 const { currentPage, lastPage, prevUrl, nextUrl } = Astro.props;
 
-const baseClass = 'px-3 py-1.5 rounded-md border border-border-paper transition-colors no-underline';
-const enabledClass = `${baseClass} text-ink hover:bg-black/5 dark:hover:bg-white/5`;
-const disabledClass = `${baseClass} text-ink-faint opacity-40 cursor-not-allowed`;
+const baseClass = 'inline-flex items-center justify-center min-w-[36px] min-h-[36px] max-[720px]:min-w-[44px] max-[720px]:min-h-[44px] px-3 border border-[var(--line)] transition-colors no-underline';
+const enabledClass = `${baseClass} text-[var(--text)] hover:border-[var(--indigo)] hover:text-[var(--indigo)]`;
+const disabledClass = `${baseClass} text-[var(--muted)] opacity-40 cursor-not-allowed`;
 ---
 
 {lastPage > 1 && (
-  <nav class="flex items-center justify-center gap-3 mt-10 text-xs font-sans" aria-label="分页">
+  <nav class="flex items-center justify-center gap-4 mt-12 text-xs" aria-label="分页导航">
     {prevUrl ? (
-      <a href={prevUrl} class={enabledClass} rel="prev">上一页</a>
+      <a href={prevUrl} class={enabledClass} rel="prev" aria-label="上一页">‹ 上页</a>
     ) : (
-      <span class={disabledClass} aria-disabled="true">上一页</span>
+      <span class={disabledClass} aria-disabled="true">‹ 上页</span>
     )}
 
-    <span class="text-ink-muted font-mono">{currentPage} / {lastPage}</span>
+    <span class="tabular text-[var(--muted)]">{currentPage} / {lastPage}</span>
 
     {nextUrl ? (
-      <a href={nextUrl} class={enabledClass} rel="next">下一页</a>
+      <a href={nextUrl} class={enabledClass} rel="next" aria-label="下一页">下页 ›</a>
     ) : (
-      <span class={disabledClass} aria-disabled="true">下一页</span>
+      <span class={disabledClass} aria-disabled="true">下页 ›</span>
     )}
   </nav>
 )}

@@ -1,119 +1,127 @@
 <template>
-  <div v-if="errors.length" class="error-panel">
-    <div class="ep-header" @click="collapsed = !collapsed">
-      <span class="ep-title">{{ errors.length }} 个问题</span>
-      <span class="ep-toggle">{{ collapsed ? '展开 ▸' : '收起 ▾' }}</span>
+  <!-- 朱笔眉批栏：仅在有错误或已输入内容时出现 -->
+  <div v-if="errors.length" class="marginalia-box">
+    <div class="mb-head" @click="collapsed = !collapsed">
+      <span class="mb-title">【朱批眉批】共 {{ errors.length }} 处待酌</span>
+      <span class="mb-toggle">{{ collapsed ? '展开 ▸' : '收起 ▾' }}</span>
     </div>
-    <div v-if="!collapsed" class="ep-list">
-      <div
+    <div v-if="!collapsed" class="mb-list">
+      <button
         v-for="(err, i) in errors"
         :key="i"
-        class="ep-item"
-        :class="'ep-' + err.type"
+        type="button"
+        class="mb-item"
         @click="$emit('jump', err.line, err.col)"
       >
-        <span class="ep-loc">第{{ err.line + 1 }}句{{ err.col >= 0 ? '第' + (err.col + 1) + '字' : '' }}</span>
-        <span v-if="err.col >= 0" class="ep-char">「{{ err.char }}」</span>
-        <span class="ep-msg">{{ err.message }}</span>
-      </div>
+        <span class="mb-loc tabular">第 {{ err.line + 1 }} 句</span>
+        <span v-if="err.col >= 0" class="mb-char">「{{ err.char }}」</span>
+        <span class="mb-msg">{{ err.message }}</span>
+        <span class="mb-go">定位 →</span>
+      </button>
     </div>
   </div>
 
-  <div v-else-if="showEmpty" class="error-panel ep-empty">
-    <span class="ep-check">&#10003;</span> 格律全部正确
+  <div v-else-if="showEmpty" class="marginalia-ok">
+    ✓ 格律押韵合度
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref } from 'vue';
+
 defineProps({
   errors: { type: Array, default: () => [] },
-  showEmpty: { type: Boolean, default: false }
-})
-defineEmits(['jump'])
-const collapsed = ref(false)
+  showEmpty: { type: Boolean, default: false },
+});
+
+defineEmits(['jump']);
+const collapsed = ref(false);
 </script>
 
 <style scoped>
-.error-panel {
-  background: var(--paper-card);
-  border: 1px solid var(--border-light);
-  border-radius: 6px;
-  overflow: hidden;
+.marginalia-box {
+  background: var(--seal-soft);
+  border-left: 2px solid var(--seal);
+  border-bottom: 1px solid var(--seal-border);
 }
 
-.ep-empty {
-  padding: 14px 16px;
-  text-align: center;
-  color: var(--success);
-  font-size: 14px;
+.marginalia-ok {
+  padding: 8px 12px;
+  border-left: 2px solid var(--ok);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-family: var(--font-poem);
+  color: var(--ok);
 }
 
-.ep-check {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.ep-header {
+.mb-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: 8px 12px;
   cursor: pointer;
   user-select: none;
-  transition: background 0.1s;
 }
-.ep-header:hover { background: var(--paper-warm); }
 
-.ep-title {
-  font-weight: 600;
+.mb-title {
+  font-family: var(--font-poem);
   font-size: 13px;
-  color: var(--danger);
+  font-weight: 600;
+  color: var(--seal-text);
 }
 
-.ep-toggle {
+.mb-toggle {
   font-size: 11px;
-  color: var(--ink-muted);
+  color: var(--muted);
 }
 
-.ep-list {
-  max-height: 260px;
+.mb-list {
+  border-top: 1px solid var(--seal-border);
+  max-height: 180px;
   overflow-y: auto;
-  border-top: 1px solid var(--border-light);
 }
 
-.ep-item {
+.mb-item {
+  width: 100%;
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 7px 16px;
-  font-size: 12px;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 12.5px;
+  font-family: var(--font-poem);
+  color: var(--seal-text);
   cursor: pointer;
-  transition: background 0.08s;
-  border-left: 2px solid transparent;
+  transition: background-color 100ms ease;
 }
-.ep-item:hover { background: var(--paper-warm); }
 
-.ep-tone  { border-left-color: var(--danger); }
-.ep-rhyme { border-left-color: var(--warning); }
-.ep-multi { border-left-color: var(--multi-text); }
-.ep-unknown { border-left-color: var(--ink-muted); }
+.mb-item:hover {
+  background: rgb(var(--seal-rgb) / 0.12);
+}
 
-.ep-loc {
-  color: var(--ink-muted);
+.mb-loc {
   font-size: 11px;
-  white-space: nowrap;
-  min-width: 64px;
+  color: var(--muted);
+  min-width: 50px;
+  flex-shrink: 0;
 }
 
-.ep-char {
-  color: var(--ink);
+.mb-char {
   font-weight: 600;
-  white-space: nowrap;
+  color: var(--text);
+  flex-shrink: 0;
 }
 
-.ep-msg {
-  color: var(--ink-light);
+.mb-msg {
   flex: 1;
+}
+
+.mb-go {
+  font-size: 11px;
+  font-family: var(--font-sans);
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 </style>

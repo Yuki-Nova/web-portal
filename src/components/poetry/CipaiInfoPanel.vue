@@ -1,37 +1,36 @@
 <template>
   <aside v-if="pattern" class="cipai-info">
     <div class="ci-header">
-      <span class="ci-title">词牌信息</span>
+      <span class="ci-title">词牌文献</span>
       <button
         v-if="hasContent"
         class="ci-toggle"
         type="button"
-        :class="{ open: expanded }"
         :aria-expanded="expanded"
         @click="expanded = !expanded"
-      >{{ expanded ? '收起' : '展开' }}</button>
+      >
+        {{ expanded ? '收起' : '展开' }}
+      </button>
+    </div>
+
+    <div class="ci-summary">
+      <span class="ci-name">{{ pattern.name }}</span>
+      <span v-if="pattern.alias?.length" class="ci-alias">{{ pattern.alias.join('，') }}</span>
     </div>
 
     <template v-if="expanded">
-      <!-- 词牌名 + 别名 + 字数 -->
-      <div class="ci-summary">
-        <span class="ci-name">{{ pattern.name }}</span>
-        <span v-if="pattern.alias?.length" class="ci-alias">{{ pattern.alias.join('，') }}</span>
-      </div>
-      <div v-if="pattern.charCount" class="ci-stats">
+      <div v-if="pattern.charCount" class="ci-stats tabular">
         {{ pattern.charCount }} 字 · {{ pattern.sentences?.length || 0 }} 句
         <span v-if="pattern.sourceFormat" class="ci-fmt">{{ pattern.sourceFormat }}</span>
       </div>
 
-      <!-- 备注信息 -->
       <div v-if="pattern.notes" class="ci-section">
-        <h4 class="ci-section-title">备注</h4>
+        <h4 class="ci-section-title">按语</h4>
         <p class="ci-notes">{{ pattern.notes }}</p>
       </div>
 
-      <!-- 例词 -->
       <div v-if="examples.length" class="ci-section">
-        <h4 class="ci-section-title">例词 <span class="ci-count">{{ examples.length }}</span></h4>
+        <h4 class="ci-section-title">例词 <span class="ci-count tabular">{{ examples.length }}</span></h4>
         <div v-for="(ex, i) in examples" :key="i" class="ci-example">
           <div class="ci-ex-author">{{ ex.author || '佚名' }}</div>
           <p class="ci-ex-text">{{ ex.text }}</p>
@@ -39,73 +38,70 @@
         </div>
       </div>
 
-      <!-- 无内容提示 -->
       <p v-if="!hasContent" class="ci-empty">该词牌暂无备注与例词</p>
-    </template>
-
-    <!-- 折叠时仅显示名字 -->
-    <template v-else>
-      <div class="ci-summary">
-        <span class="ci-name">{{ pattern.name }}</span>
-        <span v-if="pattern.alias?.length" class="ci-alias">{{ pattern.alias.join('，') }}</span>
-      </div>
     </template>
   </aside>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
-  pattern: { type: Object, default: null }
-})
+  pattern: { type: Object, default: null },
+});
 
-const expanded = ref(true)
+const expanded = ref(true);
 
-// 切换词牌时自动展开
-watch(() => props.pattern?.id, () => { expanded.value = true })
+watch(
+  () => props.pattern?.id,
+  () => {
+    expanded.value = true;
+  }
+);
 
-const examples = computed(() => props.pattern?.examples || [])
-const hasContent = computed(() =>
-  !!(props.pattern?.notes) || examples.value.length > 0
-)
+const examples = computed(() => props.pattern?.examples || []);
+const hasContent = computed(() => !!(props.pattern?.notes) || examples.value.length > 0);
 </script>
 
 <style scoped>
 .cipai-info {
-  background: var(--paper-card, #fff);
-  border: 1px solid var(--border, rgba(17, 24, 39, 0.10));
-  border-radius: 10px;
-  padding: 14px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 .ci-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  padding-bottom: 8px;
   margin-bottom: 8px;
+  border-bottom: 1px solid var(--rail-soft);
 }
 
 .ci-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--accent, #b0171a);
-  letter-spacing: 0.05em;
+  color: var(--indigo);
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
 }
 
 .ci-toggle {
   font-size: 11px;
-  padding: 2px 10px;
-  border: 1px solid var(--border, rgba(17, 24, 39, 0.10));
-  border-radius: 12px;
+  font-family: var(--font-display);
   background: transparent;
-  color: var(--ink-muted, #6b7280);
+  border: 0;
+  color: var(--muted);
   cursor: pointer;
-  transition: all 0.15s;
 }
-.ci-toggle:hover { border-color: var(--accent, #b0171a); color: var(--accent, #b0171a); }
+
+.ci-toggle:hover {
+  color: var(--indigo);
+}
 
 .ci-summary {
   display: flex;
@@ -113,41 +109,84 @@ const hasContent = computed(() =>
   flex-wrap: wrap;
   gap: 6px;
 }
+
 .ci-name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--ink, #2b3036);
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  color: var(--text);
+  font-family: var(--font-display);
 }
-.ci-alias { font-size: 12px; color: var(--ink-muted, #6b7280); }
 
-.ci-stats { font-size: 12px; color: var(--ink-muted, #6b7280); margin-top: 2px; }
-.ci-fmt { margin-left: 6px; color: var(--accent, #b0171a); }
+.ci-alias {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--font-poem);
+}
 
-.ci-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border, rgba(17, 24, 39, 0.10)); }
+.ci-stats {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.ci-fmt {
+  margin-left: 6px;
+  color: var(--indigo);
+  font-family: var(--font-display);
+}
+
+.ci-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rail-soft);
+}
+
 .ci-section-title {
   margin: 0 0 6px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-light, #5f6877);
+  color: var(--muted);
+  font-family: var(--font-display);
 }
-.ci-count { color: var(--ink-muted, #6b7280); font-weight: 400; }
 
-.ci-notes { margin: 0; color: var(--ink-light, #5f6877); font-size: 12.5px; }
+.ci-count {
+  font-weight: 400;
+}
 
-.ci-example { margin-bottom: 10px; }
-.ci-ex-author { font-size: 12px; font-weight: 600; color: var(--accent, #b0171a); }
+.ci-notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-family: var(--font-poem);
+}
+
+.ci-example {
+  margin-bottom: 10px;
+}
+
+.ci-ex-author {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--indigo);
+  font-family: var(--font-display);
+}
+
 .ci-ex-text {
   margin: 2px 0 0;
-  color: var(--ink, #2b3036);
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
-  letter-spacing: 0.02em;
+  color: var(--text);
+  font-family: var(--font-poem);
+  letter-spacing: 0.04em;
 }
-.ci-ex-note { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-muted, #6b7280); }
 
-.ci-empty { margin: 4px 0 0; color: var(--ink-muted, #6b7280); font-size: 12px; }
+.ci-ex-note {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
 
-@media (max-width: 640px) {
-  .cipai-info { padding: 12px 14px; }
+.ci-empty {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 </style>

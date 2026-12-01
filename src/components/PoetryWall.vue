@@ -1,337 +1,271 @@
 <template>
   <div class="poetry-wall-wrapper">
-    <!-- Top Filter & Controls -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-border-paper">
-      <!-- Filters -->
-      <div class="flex flex-wrap items-center gap-2 text-xs font-serif">
-        <span class="text-ink-muted">体裁：</span>
+    <!-- 顶部无框索引筛选栏 -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-3 border-b border-[var(--line)]">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-serif">
         <button
           v-for="cat in categories"
           :key="cat"
+          type="button"
           @click="selectCategory(cat)"
-          class="px-2.5 py-1 rounded transition-colors"
+          class="py-1 border-b-[1.5px] transition-colors cursor-pointer"
           :class="
             selectedCategory === cat
-              ? 'bg-seal/10 text-seal font-medium border border-seal/20'
-              : 'text-ink-muted hover:text-ink hover:bg-black/5 dark:hover:bg-white/5'
+              ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+              : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
           "
         >
           {{ cat }}
         </button>
 
-        <span class="text-border-paper mx-1">|</span>
+        <span class="text-[var(--line-strong)]" aria-hidden="true">/</span>
 
         <button
           v-for="tag in popularTags"
           :key="tag"
+          type="button"
           @click="selectTag(tag)"
-          class="px-2.5 py-1 rounded transition-colors"
+          class="py-1 border-b-[1.5px] transition-colors cursor-pointer"
           :class="
             selectedTag === tag
-              ? 'bg-seal/10 text-seal font-medium border border-seal/20'
-              : 'text-ink-muted hover:text-ink hover:bg-black/5 dark:hover:bg-white/5'
+              ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+              : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
           "
         >
           {{ tag }}
         </button>
       </div>
 
-      <!-- Action buttons -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 text-xs">
         <button
-          @click="randomPoem"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-paper bg-surface hover:bg-black/5 dark:hover:bg-white/5 text-ink text-xs font-serif transition-colors shadow-sm"
+          type="button"
+          @click="verticalMode = !verticalMode"
+          class="wenku-btn wenku-btn-ghost px-2 py-1 min-h-[32px] text-xs"
+          :title="verticalMode ? '切换为横排界行' : '切换为竖排诗笺'"
         >
-          <span>随机</span>
-          <span class="text-seal">✦</span>
+          {{ verticalMode ? '竖排' : '横排' }}
         </button>
-        <span class="text-xs font-mono text-ink-muted">
-          {{ currentIndex + 1 }} / {{ filteredPoems.length }}
+        <button
+          type="button"
+          @click="randomPoem"
+          class="wenku-btn wenku-btn-secondary px-3 py-1 min-h-[32px] text-xs"
+        >
+          随机一首
+        </button>
+        <span class="tabular text-[var(--muted)]">
+          {{ filteredPoems.length ? currentIndex + 1 : 0 }} / {{ filteredPoems.length }}
         </span>
       </div>
     </div>
 
-    <!-- Central Paper Stage -->
-    <div class="relative max-w-2xl mx-auto my-4 sm:my-8 px-2 select-text">
-      <!-- Navigation Arrow Left -->
-      <button
-        @click="prevPoem"
-        class="hidden sm:flex absolute -left-12 top-52 sm:top-56 -translate-y-1/2 w-9 h-9 rounded-full border border-border-paper bg-surface/80 hover:bg-surface text-ink-muted hover:text-ink items-center justify-center transition-all shadow-paper z-10"
-        aria-label="上一首"
-      >
-        ‹
-      </button>
+    <!-- 空态 -->
+    <div v-if="!currentPoem" class="py-16 text-center text-sm font-serif text-[var(--muted)] border-t border-b border-[var(--line)]">
+      当前筛选下暂无篇目，可重置体裁或标签再试。
+    </div>
 
-      <!-- The Poetry Paper Card -->
+    <!-- 单首主展台 -->
+    <div
+      v-else
+      class="relative max-w-[44rem] mx-auto select-text"
+      @touchstart.passive="onTouchStart"
+      @touchend.passive="onTouchEnd"
+    >
       <article
-        class="paper-card p-8 sm:p-12 relative overflow-hidden transition-all duration-300 min-h-[480px] sm:min-h-[520px] flex flex-col justify-between"
+        class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-5 py-8 sm:px-10 sm:py-10 min-h-[420px] flex flex-col justify-between"
+        data-tilt
       >
-        <!-- Watermark -->
-        <div
-          class="absolute -right-6 -bottom-6 text-9xl font-serif text-ink opacity-[0.025] select-none pointer-events-none"
-        >
-          {{ watermarkText }}
-        </div>
+        <Transition name="poem-turn" mode="out-in">
+          <div :key="currentPoem.title" class="flex-1 flex flex-col justify-between">
+            <div>
+              <!-- 题头 -->
+              <header class="flex items-start justify-between gap-4 pb-5 mb-7 border-b border-[var(--line)]">
+                <div class="min-w-0">
+                  <span class="text-[11px] tabular text-[var(--muted)] block mb-1">
+                    {{ currentPoem.date }}
+                  </span>
+                  <h2 class="text-xl sm:text-2xl font-serif font-semibold text-[var(--text)] tracking-[0.18em] m-0">
+                    <a
+                      :href="postUrl"
+                      class="text-inherit hover:text-[var(--indigo)] transition-colors no-underline"
+                      title="阅读全文"
+                    >
+                      {{ currentPoem.title }}
+                    </a>
+                  </h2>
+                </div>
 
-        <Transition name="poem-fade" mode="out-in">
-          <div :key="currentPoem?.title" class="flex-1 flex flex-col justify-between">
-            <div>
-          <!-- Card Header -->
-          <div class="flex items-start justify-between gap-4 border-b border-border-paper pb-4 mb-8">
-            <div>
-              <span class="text-[11px] font-mono text-ink-faint block mb-1">
-                {{ currentPoem?.date }}
-              </span>
-              <h2 class="text-2xl sm:text-3xl font-serif font-bold text-ink tracking-wider">
+                <div class="flex flex-wrap items-center gap-2 flex-shrink-0 text-xs font-serif">
+                  <span
+                    v-for="t in currentPoem.tags"
+                    :key="t"
+                    class="text-[var(--indigo)]"
+                  >
+                    {{ t }}
+                  </span>
+                </div>
+              </header>
+
+              <!-- 诗正文：支持竖排 / 横排界行 -->
+              <div
+                v-if="verticalMode && canVertical"
+                class="flex justify-center overflow-x-auto py-3"
+              >
+                <div class="wenku-vertical max-h-[360px]" v-html="poemParsed.textHtml"></div>
+              </div>
+              <div
+                v-else
+                class="wenku-verse text-center sm:text-left whitespace-pre-wrap"
+                v-html="poemParsed.textHtml"
+              ></div>
+
+              <!-- 题咏影存附图 -->
+              <div
+                v-if="poemParsed.images.length > 0"
+                class="mt-10 pt-6 border-t border-[var(--line)] text-left"
+              >
+                <div class="flex items-center justify-between mb-4 text-xs">
+                  <span class="font-serif text-[var(--indigo)]">
+                    题咏影存 · {{ poemParsed.images.length }} 张
+                  </span>
+                  <span class="text-[11px] text-[var(--muted)]">点击查看大图</span>
+                </div>
+
+                <div
+                  class="grid gap-4"
+                  :class="
+                    poemParsed.images.length === 1
+                      ? 'grid-cols-1 max-w-md mx-auto'
+                      : poemParsed.images.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2'
+                        : 'grid-cols-2 sm:grid-cols-3'
+                  "
+                >
+                  <figure
+                    v-for="(img, idx) in poemParsed.images"
+                    :key="idx"
+                    class="m-0 group cursor-zoom-in flex flex-col"
+                    @click="openLightbox(idx)"
+                  >
+                    <div class="overflow-hidden border border-[var(--line)] bg-[var(--surface-2)] aspect-[4/3] flex items-center justify-center">
+                      <div
+                        v-if="failedImages.has(img.src)"
+                        class="p-4 text-center text-[var(--muted)] font-serif text-xs"
+                      >
+                        <span class="block mb-1">{{ img.alt || '题咏配图' }}</span>
+                        <span class="text-[11px] opacity-75">外链暂不可达</span>
+                      </div>
+                      <img
+                        v-else
+                        :src="img.src"
+                        :alt="img.alt || currentPoem.title"
+                        class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        loading="lazy"
+                        @error="onImageError(img.src)"
+                      />
+                    </div>
+                    <figcaption
+                      v-if="img.alt"
+                      class="text-[11px] font-serif text-[var(--muted)] mt-1.5 truncate"
+                    >
+                      {{ img.alt }}
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+
+            <!-- 底部操作与翻页 -->
+            <footer class="mt-10 pt-4 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div class="flex items-center gap-2 text-[var(--muted)] font-serif">
+                <span class="seal-stamp w-4 h-4 text-[9px]" aria-hidden="true">雪</span>
+                <span>yuki's stop</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 font-serif">
                 <a
                   :href="postUrl"
-                  class="text-ink hover:text-seal transition-colors no-underline"
-                  title="查看文章详情"
+                  class="text-[var(--indigo)] hover:underline no-underline"
                 >
-                  {{ currentPoem?.title }}
+                  读全文 →
                 </a>
-              </h2>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <span
-                v-for="t in currentPoem?.tags"
-                :key="t"
-                class="px-2 py-0.5 rounded text-[11px] font-serif bg-seal/5 text-seal border border-seal/15"
-              >
-                {{ t }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Card Body: Poetry Lines -->
-          <div
-            class="font-serif text-lg sm:text-xl text-ink leading-loose tracking-widest space-y-2 whitespace-pre-wrap text-center sm:text-left"
-            v-html="poemParsed.textHtml"
-          ></div>
-
-          <!-- Card Body: Attached Images / 附图画廊 -->
-          <div
-            v-if="poemParsed.images.length > 0"
-            class="mt-10 pt-6 border-t border-border-paper/60 text-left"
-          >
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-serif text-ink-muted flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-seal"></span>
-                <span>题咏影存 · {{ poemParsed.images.length }} 张</span>
-              </span>
-              <span class="text-[11px] font-serif text-ink-faint">点击查看大图</span>
-            </div>
-
-            <!-- Single Image Layout -->
-            <div
-              v-if="poemParsed.images.length === 1"
-              class="max-w-md mx-auto group cursor-zoom-in"
-              @click="openLightbox(0)"
-            >
-              <div
-                class="overflow-hidden rounded-md border border-border-paper bg-surface shadow-paper hover:shadow-paper-hover transition-all"
-              >
-                <!-- Fallback if broken -->
-                <div
-                  v-if="failedImages.has(poemParsed.images[0].src)"
-                  class="p-8 text-center text-ink-faint bg-black/5 dark:bg-white/5 font-serif text-xs"
+                <button
+                  type="button"
+                  @click="copyPoem"
+                  class="text-[var(--muted)] hover:text-[var(--indigo)] transition-colors cursor-pointer"
                 >
-                  <span class="block text-xl mb-1">🖼️</span>
-                  <span>{{ poemParsed.images[0].alt || '题咏配图' }}（外链暂不可达）</span>
-                </div>
-                <img
-                  v-else
-                  :src="poemParsed.images[0].src"
-                  :alt="poemParsed.images[0].alt"
-                  class="w-full max-h-80 object-cover group-hover:scale-102 transition-transform duration-300"
-                  loading="lazy"
-                  @error="onImageError(poemParsed.images[0].src)"
-                />
+                  {{ copied ? '已复制' : '复制' }}
+                </button>
+                <button
+                  type="button"
+                  @click="cardOpen = true"
+                  class="text-[var(--seal-text)] hover:underline cursor-pointer"
+                >
+                  导出诗笺
+                </button>
               </div>
-              <p
-                v-if="poemParsed.images[0].alt"
-                class="text-center text-xs font-serif text-ink-muted mt-2 tracking-wider"
-              >
-                {{ poemParsed.images[0].alt }}
-              </p>
-            </div>
-
-            <!-- Double Images Layout -->
-            <div
-              v-else-if="poemParsed.images.length === 2"
-              class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
-            >
-              <div
-                v-for="(img, idx) in poemParsed.images"
-                :key="idx"
-                class="group cursor-zoom-in flex flex-col"
-                @click="openLightbox(idx)"
-              >
-                <div
-                  class="overflow-hidden rounded-md border border-border-paper bg-surface shadow-paper hover:shadow-paper-hover transition-all aspect-[4/3] flex items-center justify-center"
-                >
-                  <div
-                    v-if="failedImages.has(img.src)"
-                    class="p-4 text-center text-ink-faint font-serif text-xs"
-                  >
-                    <span class="block text-lg mb-1">🖼️</span>
-                    <span class="truncate block max-w-[90%] mx-auto">{{ img.alt || '配图' }}</span>
-                  </div>
-                  <img
-                    v-else
-                    :src="img.src"
-                    :alt="img.alt"
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                    @error="onImageError(img.src)"
-                  />
-                </div>
-                <p
-                  v-if="img.alt"
-                  class="text-center text-xs font-serif text-ink-muted mt-1.5 tracking-wider truncate"
-                >
-                  {{ img.alt }}
-                </p>
-              </div>
-            </div>
-
-            <!-- 3+ Images Layout (Grid) -->
-            <div
-              v-else
-              class="grid grid-cols-2 sm:grid-cols-3 gap-3"
-            >
-              <div
-                v-for="(img, idx) in poemParsed.images"
-                :key="idx"
-                class="group cursor-zoom-in flex flex-col"
-                @click="openLightbox(idx)"
-              >
-                <div
-                  class="overflow-hidden rounded-md border border-border-paper bg-surface shadow-paper hover:shadow-paper-hover transition-all aspect-square sm:aspect-[4/3] flex items-center justify-center"
-                >
-                  <div
-                    v-if="failedImages.has(img.src)"
-                    class="p-3 text-center text-ink-faint font-serif text-[11px]"
-                  >
-                    <span class="block text-base mb-1">🖼️</span>
-                    <span class="truncate block max-w-[90%] mx-auto">{{ img.alt || '配图' }}</span>
-                  </div>
-                  <img
-                    v-else
-                    :src="img.src"
-                    :alt="img.alt"
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                    @error="onImageError(img.src)"
-                  />
-                </div>
-                <p
-                  v-if="img.alt"
-                  class="text-center text-[11px] font-serif text-ink-muted mt-1 tracking-wider truncate"
-                >
-                  {{ img.alt }}
-                </p>
-              </div>
-            </div>
+            </footer>
           </div>
-        </div>
-
-        <!-- Card Footer -->
-        <div class="mt-10 pt-4 border-t border-border-paper flex items-center justify-between text-xs text-ink-muted">
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 seal-badge text-[10px]">印</span>
-            <span class="font-serif text-ink-muted">yuki's stop</span>
-          </div>
-
-          <div class="flex items-center gap-4">
-            <a
-              :href="postUrl"
-              class="hover:text-seal transition-colors font-serif no-underline text-ink-muted flex items-center gap-1"
-              title="前往文章详情页"
-            >
-              <span>全文</span>
-              <span class="text-[10px]">→</span>
-            </a>
-            <button
-              @click="copyPoem"
-              class="hover:text-seal transition-colors font-serif"
-            >
-              {{ copied ? '已复制' : '复制' }}
-            </button>
-            <button
-              @click="cardOpen = true"
-              class="hover:text-seal transition-colors font-serif"
-              title="把这一首生成笺纸卡片（可下载 / 复制成图片）"
-            >
-              卡片
-            </button>
-          </div>
-        </div>
-        </div>
-      </Transition>
+        </Transition>
       </article>
 
-      <!-- Navigation Arrow Right -->
-      <button
-        @click="nextPoem"
-        class="hidden sm:flex absolute -right-12 top-52 sm:top-56 -translate-y-1/2 w-9 h-9 rounded-full border border-border-paper bg-surface/80 hover:bg-surface text-ink-muted hover:text-ink items-center justify-center transition-all shadow-paper z-10"
-        aria-label="下一首"
-      >
-        ›
-      </button>
+      <!-- 左右换诗条 -->
+      <div class="flex items-center justify-between mt-5 text-xs">
+        <button
+          type="button"
+          @click="prevPoem"
+          class="wenku-btn wenku-btn-secondary min-h-[40px] max-[720px]:min-h-[44px]"
+          aria-label="上一首"
+        >
+          ← 上一首
+        </button>
+        <span class="tabular text-[var(--muted)]">
+          {{ currentIndex + 1 }} / {{ filteredPoems.length }}
+        </span>
+        <button
+          type="button"
+          @click="nextPoem"
+          class="wenku-btn wenku-btn-secondary min-h-[40px] max-[720px]:min-h-[44px]"
+          aria-label="下一首"
+        >
+          下一首 →
+        </button>
+      </div>
     </div>
 
-    <!-- Mobile Nav Controls -->
-    <div class="flex sm:hidden items-center justify-center gap-4 mt-6">
-      <button
-        @click="prevPoem"
-        class="px-4 py-2 rounded-md border border-border-paper bg-surface text-ink text-xs font-serif"
-      >
-        ← 上一首
-      </button>
-      <button
-        @click="nextPoem"
-        class="px-4 py-2 rounded-md border border-border-paper bg-surface text-ink text-xs font-serif"
-      >
-        下一首 →
-      </button>
-    </div>
-
-    <!-- Lightbox Modal (就地 fixed 定位，禁止 Teleport) -->
+    <!-- 灯箱（纯黑底，就地 fixed，禁 Teleport） -->
     <div
       v-if="isLightboxOpen && activeImage"
-      class="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/90 backdrop-blur-md p-4 sm:p-6 select-none"
+      class="fixed inset-0 z-[50] flex flex-col items-center justify-between bg-black p-4 sm:p-6 select-none"
+      role="dialog"
+      aria-modal="true"
+      aria-label="附图大图"
       @click.self="closeLightbox"
     >
-      <!-- Top Action Bar -->
-      <div class="w-full max-w-5xl flex items-center justify-between text-white/80 py-2">
-        <div class="flex items-center gap-2 text-xs font-serif">
-          <span class="w-2 h-2 rounded-full bg-seal"></span>
+      <div class="w-full max-w-5xl flex items-center justify-between text-white/85 py-2 text-xs">
+        <div class="flex items-center gap-2 font-serif">
           <span>{{ currentPoem?.title }}</span>
           <span class="text-white/40">|</span>
-          <span class="font-mono text-white/60">
+          <span class="tabular text-white/70">
             {{ activeImageIndex + 1 }} / {{ poemParsed.images.length }}
           </span>
         </div>
 
         <button
+          type="button"
           @click="closeLightbox"
-          class="px-3 py-1 rounded bg-white/10 hover:bg-white/20 text-xs font-serif text-white/90 transition-colors flex items-center gap-1.5"
+          class="px-3 py-1.5 border border-white/25 hover:border-white/60 text-xs font-serif text-white transition-colors"
           aria-label="关闭大图预览"
         >
-          <span>✕</span>
-          <span class="hidden sm:inline text-[11px] text-white/60">Esc</span>
+          关闭 · Esc
         </button>
       </div>
 
-      <!-- Main Stage with Image & Navigation -->
       <div class="relative w-full max-w-5xl flex-1 flex items-center justify-center min-h-0 py-2">
-        <!-- Prev Button -->
         <button
           v-if="poemParsed.images.length > 1"
+          type="button"
           @click="prevImage"
-          class="absolute left-2 sm:left-4 z-10 w-10 h-10 rounded-full bg-black/50 hover:bg-black/80 text-white/80 hover:text-white border border-white/20 flex items-center justify-center transition-all text-xl"
+          class="absolute left-2 sm:left-4 z-10 w-11 h-11 bg-black/60 hover:bg-black text-white border border-white/25 flex items-center justify-center text-xl"
           aria-label="上一张"
         >
           ‹
@@ -339,42 +273,43 @@
 
         <img
           :src="activeImage.src"
-          :alt="activeImage.alt"
-          class="max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] object-contain rounded-md shadow-2xl transition-all"
+          :alt="activeImage.alt || currentPoem?.title"
+          class="max-h-[76vh] max-w-[92vw] sm:max-w-[85vw] object-contain"
         />
 
-        <!-- Next Button -->
         <button
           v-if="poemParsed.images.length > 1"
+          type="button"
           @click="nextImage"
-          class="absolute right-2 sm:right-4 z-10 w-10 h-10 rounded-full bg-black/50 hover:bg-black/80 text-white/80 hover:text-white border border-white/20 flex items-center justify-center transition-all text-xl"
+          class="absolute right-2 sm:right-4 z-10 w-11 h-11 bg-black/60 hover:bg-black text-white border border-white/25 flex items-center justify-center text-xl"
           aria-label="下一张"
         >
           ›
         </button>
       </div>
 
-      <!-- Bottom Caption Bar -->
       <div class="w-full max-w-2xl text-center py-2 min-h-[2rem]">
-        <p v-if="activeImage.alt" class="text-sm font-serif text-white/90 tracking-wider">
+        <p v-if="activeImage.alt" class="text-xs font-serif text-white/85 tracking-wider m-0">
           {{ activeImage.alt }}
         </p>
       </div>
     </div>
 
-    <!-- 笺纸卡片浮层：就地 fixed 定位（本项目禁止 Vue <Teleport>，见 AGENTS.md 坑点五），
-         层级高于图片 lightbox 的 z-50。卡片本体与下载/复制逻辑复用 PoemCardPanel。 -->
+    <!-- 笺纸卡片浮层（就地 fixed，禁 Teleport） -->
     <div
       v-if="cardOpen && currentPoem"
-      class="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+      class="fixed inset-0 z-[55] flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="导出笺纸卡片"
       @click.self="cardOpen = false"
     >
-      <div class="paper-card w-full max-w-lg my-8 p-5">
-        <div class="flex items-baseline justify-between mb-3">
-          <h3 class="font-serif text-sm text-ink">笺纸卡片 · {{ currentPoem.title }}</h3>
+      <div class="w-full max-w-lg my-8 p-5 bg-[var(--surface)] border border-[var(--line-strong)]">
+        <div class="flex items-baseline justify-between mb-3 pb-2 border-b border-[var(--line)]">
+          <h3 class="font-serif text-sm text-[var(--text)] m-0">笺纸卡片 · {{ currentPoem.title }}</h3>
           <button
             type="button"
-            class="text-xs font-serif text-ink-muted hover:text-ink transition-colors"
+            class="text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] transition-colors px-2 py-1"
             @click="cardOpen = false"
           >
             关闭
@@ -397,26 +332,24 @@ import PoemCardPanel from './PoemCardPanel.vue';
 import { splitGroupsFromHtml } from '../utils/poem-card.js';
 
 const props = defineProps({
-  poems: {
-    type: Array,
-    required: true,
-  },
+  poems: { type: Array, required: true },
 });
 
 const selectedCategory = ref('全部');
 const selectedTag = ref('全部');
 const currentIndex = ref(0);
 const copied = ref(false);
-// 笺纸卡片浮层开关（卡片本体是 PoemCardPanel）
 const cardOpen = ref(false);
+const verticalMode = ref(false);
 
-// Lightbox state
 const isLightboxOpen = ref(false);
 const activeImageIndex = ref(0);
 const failedImages = ref(new Set());
 
 const categories = ['全部', '诗', '词', '诗词'];
 const popularTags = ['全部', '七绝', '七律', '五律', '词'];
+
+let touchStartX = 0;
 
 const selectCategory = (cat) => {
   selectedCategory.value = cat;
@@ -447,21 +380,12 @@ const currentPoem = computed(() => {
   return filteredPoems.value[currentIndex.value] || filteredPoems.value[0];
 });
 
-// 水印根据体裁动态显示「詩」或「詞」
-const watermarkText = computed(() => {
-  if (!currentPoem.value) return '詞';
-  const cats = currentPoem.value.categories || [];
-  return cats.includes('诗') ? '詩' : '詞';
-});
-
-// 文章详情页链接
 const postUrl = computed(() => {
   if (!currentPoem.value) return '/poems';
   const slug = currentPoem.value.slug || currentPoem.value.title?.replace(/\s+/g, '-');
   return `/posts/${encodeURIComponent(slug)}/`;
 });
 
-// 分离诗词文本与附图
 const poemParsed = computed(() => {
   if (!currentPoem.value || !currentPoem.value.content) {
     return { textHtml: '', images: [] };
@@ -469,7 +393,6 @@ const poemParsed = computed(() => {
   const raw = currentPoem.value.content;
   const images = [];
 
-  // 1. 匹配 HTML <img>
   const imgTagRegex = /<img\b([^>]*?)(\/?>)/gi;
   let match;
   while ((match = imgTagRegex.exec(raw)) !== null) {
@@ -477,24 +400,16 @@ const poemParsed = computed(() => {
     const srcMatch = attrs.match(/src=["']([^"']+)["']/i);
     const altMatch = attrs.match(/alt=["']([^"']*)["']/i);
     if (srcMatch && srcMatch[1]) {
-      images.push({
-        src: srcMatch[1],
-        alt: altMatch ? altMatch[1] : '',
-      });
+      images.push({ src: srcMatch[1], alt: altMatch ? altMatch[1] : '' });
     }
   }
 
-  // 2. 匹配 Markdown ![alt](url)
   const mdImgRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
   while ((match = mdImgRegex.exec(raw)) !== null) {
-    images.push({
-      alt: match[1] || '',
-      src: match[2].trim(),
-    });
+    images.push({ alt: match[1] || '', src: match[2].trim() });
   }
 
-  // 3. 清理正文中的图片标签、多余 br 与空 p 标签
-  let cleanHtml = raw
+  const cleanHtml = raw
     .replace(/<img\b[^>]*\/?>/gi, '')
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '')
     .replace(/(<br\s*\/?>\s*)+(?=<\/p>)/gi, '')
@@ -504,15 +419,14 @@ const poemParsed = computed(() => {
   return { textHtml: cleanHtml, images };
 });
 
-// 笺纸卡片用的竖排组：诗词墙的数据是 HTML（<p>/<br>），故走 splitGroupsFromHtml
 const cardGroups = computed(() => splitGroupsFromHtml(poemParsed.value.textHtml));
 const cardTags = computed(() => currentPoem.value?.tags || []);
+const canVertical = computed(() => cardGroups.value.length > 0 && cardGroups.value.length <= 16);
 
 const onImageError = (src) => {
   failedImages.value.add(src);
 };
 
-// Lightbox controls
 const openLightbox = (index) => {
   activeImageIndex.value = index;
   isLightboxOpen.value = true;
@@ -540,23 +454,16 @@ const prevImage = () => {
   activeImageIndex.value = (activeImageIndex.value - 1 + total) % total;
 };
 
-// Poem navigation
 const nextPoem = () => {
   closeLightbox();
-  if (currentIndex.value < filteredPoems.value.length - 1) {
-    currentIndex.value++;
-  } else {
-    currentIndex.value = 0;
-  }
+  if (!filteredPoems.value.length) return;
+  currentIndex.value = (currentIndex.value + 1) % filteredPoems.value.length;
 };
 
 const prevPoem = () => {
   closeLightbox();
-  if (currentIndex.value > 0) {
-    currentIndex.value--;
-  } else {
-    currentIndex.value = filteredPoems.value.length - 1;
-  }
+  if (!filteredPoems.value.length) return;
+  currentIndex.value = (currentIndex.value - 1 + filteredPoems.value.length) % filteredPoems.value.length;
 };
 
 const randomPoem = () => {
@@ -571,12 +478,11 @@ const randomPoem = () => {
 
 const copyPoem = () => {
   if (!currentPoem.value) return;
-  // Convert HTML content into clean plain text (excluding images)
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = poemParsed.value.textHtml;
   const plain = tempDiv.innerText || tempDiv.textContent || '';
   const text = `《${currentPoem.value.title}》\n\n${plain.trim()}\n\n—— yuki's stop`;
-  navigator.clipboard.writeText(text).then(() => {
+  navigator.clipboard?.writeText(text).then(() => {
     copied.value = true;
     setTimeout(() => {
       copied.value = false;
@@ -584,8 +490,26 @@ const copyPoem = () => {
   });
 };
 
+const onTouchStart = (e) => {
+  if (e.touches?.length === 1) touchStartX = e.touches[0].clientX;
+};
+
+const onTouchEnd = (e) => {
+  if (!touchStartX || !e.changedTouches?.length) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  touchStartX = 0;
+  if (Math.abs(dx) >= 48) {
+    if (dx > 0) prevPoem();
+    else nextPoem();
+  }
+};
+
 const handleKeyDown = (e) => {
-  if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (cardOpen.value && e.key === 'Escape') {
+    cardOpen.value = false;
+    return;
+  }
   if (isLightboxOpen.value) {
     if (e.key === 'Escape') closeLightbox();
     if (e.key === 'ArrowLeft') prevImage();
@@ -606,18 +530,25 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.poem-fade-enter-active,
-.poem-fade-leave-active {
-  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+.poem-turn-enter-active,
+.poem-turn-leave-active {
+  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
 }
 
-.poem-fade-enter-from {
+.poem-turn-enter-from {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(8px);
 }
 
-.poem-fade-leave-to {
+.poem-turn-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(-8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poem-turn-enter-active,
+  .poem-turn-leave-active {
+    transition: none;
+  }
 }
 </style>

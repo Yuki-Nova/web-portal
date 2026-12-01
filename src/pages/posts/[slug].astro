@@ -6,11 +6,11 @@ import ReadingSeal from '../../components/ReadingSeal.vue';
 import { toExcerpt } from '../../utils/excerpt.js';
 import { countWords, readingMinutes } from '../../utils/reading.js';
 import { splitPoemGroups } from '../../utils/poem-card.js';
+import { buildPostMarginalia } from '../../utils/post-marginalia.js';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
 
-  // 按日期倒序（新 → 旧），用于推导相邻篇目
   const sorted = [...posts].sort((a, b) => {
     const da = a.data.date ? new Date(a.data.date).getTime() : 0;
     const db = b.data.date ? new Date(b.data.date).getTime() : 0;
@@ -21,7 +21,6 @@ export async function getStaticPaths() {
     params: { slug: post.id.replace(/\.md$/, '') },
     props: {
       post,
-      // 与旧站 Hexo 语义一致：prev = 时间上更早的一篇，next = 更新的一篇
       prev: sorted[index + 1] ?? null,
       next: sorted[index - 1] ?? null,
     },
@@ -42,153 +41,193 @@ const formatDate = (d?: string | Date) => {
   });
 };
 
-// 摘要：与 RSS 订阅源共用同一套口径（src/utils/excerpt.js）
 const excerpt = toExcerpt(post);
-
-// 字数与阅读时长（src/utils/reading.js）
 const { total: charCount } = countWords(post);
 const minutes = readingMinutes(charCount);
 
-// 长文目录：只收 h2/h3（h1 即标题本身，h4 以下太碎）。
-// 当前 81 篇诗词都没有 markdown 标题，因此通常不渲染；等长文（辞赋/杂感）开始用
-// `##` 小节标题时它会自动出现，不需要再改这里。
 const tocItems = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
 const showToc = tocItems.length >= 3;
 
-// 笺纸卡片导出的竖排正文（只切分、不改字；标点保留在每列末尾）
 const poemGroups = splitPoemGroups(post.body);
+const marginalia = buildPostMarginalia(post);
+
+// 界行只用于纯诗行，不用于含小节标题、图片或长散文段落的文章
+const rawBody = (post.body || '').trim();
+const hasRichBlocks = /^##|!\[|```|^>\s/m.test(rawBody);
+const paragraphs = rawBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+const maxParaLen = paragraphs.reduce((m, p) => Math.max(m, p.replace(/\s+/g, '').length), 0);
+const isPurePoem = !hasRichBlocks && maxParaLen > 0 && maxParaLen <= 90;
 ---
 
 <BaseLayout
   title={`${post.data.title} · yuki's stop`}
   description={excerpt}
   type="article"
+  width="home"
 >
-  <div class="max-w-3xl mx-auto py-4">
-    <!-- 返回诗词墙 -->
-    <div class="mb-6">
-      <a
-        href="/poems"
-        class="inline-flex items-center gap-1.5 text-xs font-serif text-ink-muted hover:text-seal transition-colors no-underline"
-      >
-        <span>← 返回诗词墙</span>
-      </a>
-    </div>
+  <div class="max-w-[56rem] mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-8 lg:gap-12 items-start">
+      <!-- 左侧边栏：文库元数据 + 韵部按语 + 桌面目次 -->
+      <aside class="lg:sticky lg:top-20 space-y-5 text-xs">
+        <div class="pb-3 border-b border-[var(--line)]">
+          <a
+            href="/poems"
+            class="inline-flex items-center gap-1.5 font-serif text-[var(--muted)] hover:text-[var(--indigo)] transition-colors no-underline"
+          >
+            <span>← 返回诗词墙</span>
+          </a>
+        </div>
 
-    <!-- 长文折叠目录：小节标题 ≥3 个才出现。当前 81 篇诗词都没有 markdown 标题，
-         所以通常不渲染；等辞赋/杂感开始用 `##` 分节时自动生效。 -->
-    {showToc && (
-      <details class="paper-card px-5 py-4 mb-6 group">
-        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-serif text-ink-muted hover:text-seal transition-colors">
-          <span>目录 · 共 {tocItems.length} 节</span>
-          <span class="font-mono transition-transform group-open:rotate-90">▸</span>
-        </summary>
-        <ul class="mt-3 space-y-1.5">
-          {tocItems.map((h) => (
-            <li class={h.depth === 3 ? 'pl-5' : ''}>
-              <a
-                href={`#${h.slug}`}
-                class="text-sm font-serif text-ink-muted hover:text-seal no-underline transition-colors"
-              >
-                {h.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </details>
-    )}
+        <div class="space-y-2 pb-4 border-b border-[var(--line)]">
+          {post.data.date && (
+            <div class="tabular text-[var(--muted)]">{formatDate(post.data.date)}</div>
+          )}
+          {charCount > 0 && (
+            <div class="tabular text-[var(--muted)]">{charCount} 字 · 约 {minutes} 分钟</div>
+          )}
+          {(post.data.categories?.length || post.data.tags?.length) && (
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 font-serif">
+              {post.data.categories?.map((cat) => (
+                <a
+                  href={`/categories/${encodeURIComponent(cat)}/`}
+                  class="text-[var(--indigo)] hover:underline no-underline"
+                >
+                  {cat}
+                </a>
+              ))}
+              {post.data.tags?.map((t) => (
+                <a
+                  href={`/tags/${encodeURIComponent(t)}/`}
+                  class="text-[var(--muted)] hover:text-[var(--indigo)] no-underline"
+                >
+                  #{t}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
 
-    <!-- 居中单栏正文（原先的右栏个人信息卡与目录已移除） -->
-    <article
-      class="paper-card p-6 sm:p-12 relative overflow-hidden min-h-[460px] sm:min-h-[520px] flex flex-col justify-between transition-all duration-300"
-      transition:name="post-card"
-    >
-      <!-- Watermark -->
-      <div class="absolute -right-8 -bottom-8 text-9xl font-serif text-ink opacity-[0.02] select-none pointer-events-none">
-        墨
-      </div>
+        {/* 韵部按语（构建期由填词引擎生成） */}
+        {marginalia && (
+          <div class="pl-3 border-l-2 border-[var(--seal)] space-y-1 font-poem text-[var(--seal-text)]">
+            <div class="text-[11px] font-serif opacity-80">韵部按语</div>
+            <p class="m-0 leading-relaxed">{marginalia.summary}</p>
+          </div>
+        )}
 
-      <div class="flex-1">
-        <!-- Post Header -->
-        <header class="border-b border-border-paper pb-6 mb-8 text-center sm:text-left">
-          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-mono text-ink-muted mb-3">
-            <span>{formatDate(post.data.date)}</span>
-            {charCount > 0 && (
-              <span class="text-ink-faint">{charCount} 字 · 约 {minutes} 分钟</span>
-            )}
-            {post.data.categories?.map((cat) => (
-              <a href={`/categories/${encodeURIComponent(cat)}/`} class="px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 font-serif text-[11px] text-ink-muted hover:text-seal no-underline">
-                {cat}
-              </a>
-            ))}
-            {post.data.tags?.map((t) => (
-              <a href={`/tags/${encodeURIComponent(t)}/`} class="px-2 py-0.5 rounded bg-seal/5 font-serif text-[11px] text-seal border border-seal/15 hover:bg-seal/10 no-underline">
-                {t}
-              </a>
-            ))}
+        {/* 桌面长文目次（≥ 3 节才出现） */}
+        {showToc && (
+          <nav aria-label="文章目次" class="hidden lg:block pt-2 space-y-2">
+            <div class="text-[11px] font-serif text-[var(--muted)] tracking-widest">目次</div>
+            <ul class="list-none m-0 p-0 space-y-1.5 border-l border-[var(--line)] pl-3">
+              {tocItems.map((h) => (
+                <li class={h.depth === 3 ? 'pl-3' : ''}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] no-underline transition-colors block truncate"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </aside>
+
+      <!-- 右侧正文列 -->
+      <div class="min-w-0 max-w-[44rem]">
+        {/* 移动端长文折叠目次 */}
+        {showToc && (
+          <details class="lg:hidden border border-[var(--line)] bg-[var(--surface)] px-4 py-3 mb-6 group">
+            <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)]">
+              <span>目次 · 共 {tocItems.length} 节</span>
+              <span class="tabular transition-transform group-open:rotate-90">▸</span>
+            </summary>
+            <ul class="list-none m-0 p-0 mt-3 space-y-1.5">
+              {tocItems.map((h) => (
+                <li class={h.depth === 3 ? 'pl-4' : ''}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="text-sm font-serif text-[var(--muted)] hover:text-[var(--indigo)] no-underline"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        <article
+          class="bg-[var(--surface)] border-t border-b border-[var(--line)] px-5 py-8 sm:px-10 sm:py-12"
+          transition:name="post-card"
+        >
+          <header class="mb-8">
+            <h1 class="text-2xl sm:text-[2rem] font-serif font-semibold text-[var(--text)] tracking-[0.2em] leading-snug mb-4">
+              {post.data.title}
+            </h1>
+            <div class="h-[1px] bg-[var(--line-strong)] wenku-rule-draw" aria-hidden="true"></div>
+          </header>
+
+          <div class={`prose max-w-none ${isPurePoem ? 'wenku-verse' : ''}`}>
+            <Content />
           </div>
 
-          <h1 class="text-3xl sm:text-4xl font-serif font-bold text-ink tracking-wider">
-            {post.data.title}
-          </h1>
-        </header>
+          <footer class="mt-12 pt-5 border-t border-[var(--line)] flex items-center justify-between gap-4 text-xs font-serif text-[var(--muted)]">
+            <div class="flex items-center gap-2">
+              <span class="seal-stamp w-5 h-5 text-[10px]" aria-hidden="true">雪</span>
+              <span>yuki's stop</span>
+            </div>
+            {marginalia?.genre && (
+              <span>{marginalia.genre}</span>
+            )}
+          </footer>
+        </article>
 
-        <!-- Post Markdown Content -->
-        <div class="prose max-w-none text-base sm:text-lg">
-          <Content />
-        </div>
+        <!-- 笺纸卡片导出 -->
+        <PoemCardExport
+          client:visible
+          title={post.data.title}
+          groups={poemGroups}
+          date={formatDate(post.data.date)}
+          tags={post.data.tags ?? []}
+        />
+
+        <!-- 上一篇（更早）/ 下一篇（更新） -->
+        {(prev || next) && (
+          <nav aria-label="相邻篇目" class="mt-8 pt-5 border-t border-[var(--line)] grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {prev ? (
+              <a
+                href={`/posts/${slugOf(prev)}`}
+                class="no-underline group flex flex-col gap-1 py-2 border-l-2 border-transparent hover:border-[var(--indigo)] pl-3 transition-colors"
+              >
+                <span class="text-[11px] tabular text-[var(--muted)]">← 更早一篇</span>
+                <span class="font-serif text-sm text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors truncate">
+                  {prev.data.title}
+                </span>
+              </a>
+            ) : (
+              <span aria-hidden="true"></span>
+            )}
+
+            {next && (
+              <a
+                href={`/posts/${slugOf(next)}`}
+                class="no-underline group flex flex-col gap-1 py-2 border-r-2 border-transparent hover:border-[var(--indigo)] pr-3 sm:text-right transition-colors"
+              >
+                <span class="text-[11px] tabular text-[var(--muted)]">更新一篇 →</span>
+                <span class="font-serif text-sm text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors truncate">
+                  {next.data.title}
+                </span>
+              </a>
+            )}
+          </nav>
+        )}
       </div>
+    </div>
 
-      <!-- Post Footer / Seal Stamp -->
-      <footer class="mt-12 pt-6 border-t border-border-paper flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-serif text-ink-muted">
-        <div class="flex items-center gap-2">
-          <span class="w-6 h-6 seal-badge text-xs select-none">
-            雪
-          </span>
-          <span>yuki's stop</span>
-        </div>
-
-      </footer>
-    </article>
-
-    <!-- 笺纸卡片导出（客户端岛：canvas 渲染 + 下载/复制）。
-         用 client:visible —— 它在首屏之下，滚到才 hydration，不拖首屏。 -->
-    <PoemCardExport
-      client:visible
-      title={post.data.title}
-      groups={poemGroups}
-      date={formatDate(post.data.date)}
-      tags={post.data.tags ?? []}
-    />
-
-    <!-- 阅读进度印章（Task 4.1）：fixed 右下角，滚动注墨、点击回顶。
-         必须放在正文 article 之外 —— article 带 transition:name（换页过渡快照），
-         且 [data-tilt] 之类的 transform 会改变 fixed 的包含块。 -->
+    <!-- 阅读进度印章：放在 transition:name 容器之外 -->
     <ReadingSeal client:idle />
-
-    <!-- 上一篇 / 下一篇（与旧站 post.njk 的 prev/next 导航对应） -->
-    {(prev || next) && (
-      <nav class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {prev ? (
-          <a href={`/posts/${slugOf(prev)}`} class="paper-card p-4 no-underline group flex flex-col gap-1">
-            <span class="text-[10px] font-mono text-ink-faint">← 上一篇</span>
-            <span class="font-serif text-sm text-ink group-hover:text-seal transition-colors truncate">
-              {prev.data.title}
-            </span>
-          </a>
-        ) : (
-          <span aria-hidden="true"></span>
-        )}
-
-        {next && (
-          <a href={`/posts/${slugOf(next)}`} class="paper-card p-4 no-underline group flex flex-col gap-1 sm:text-right">
-            <span class="text-[10px] font-mono text-ink-faint">下一篇 →</span>
-            <span class="font-serif text-sm text-ink group-hover:text-seal transition-colors truncate">
-              {next.data.title}
-            </span>
-          </a>
-        )}
-      </nav>
-    )}
   </div>
 </BaseLayout>

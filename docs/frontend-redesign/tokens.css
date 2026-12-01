@@ -1,0 +1,193 @@
+/* ============================================================================
+ * yukinova.top 统一设计令牌 · 清峻文库 × 雪竹铅印（最终定案版）
+ * ----------------------------------------------------------------------------
+ * 用法：
+ *   <html data-theme="dark|light">   主题开关。沿用既有约定：localStorage['shiro-theme']
+ *                                    存 'dark' / 'light'，深色时带 data-theme="dark"，浅色时
+ *                                    属性缺失也算浅色。首次访问跟随 prefers-color-scheme。
+ *   <body data-mode="wenku">         全站统一「清峻文库」基底；可选 data-surface="editorial|workbench"
+ *                                    仅微调工具态（bookswich / 填词数据区）的界面字体为黑体。
+ *
+ * 纪律：
+ *   1. 全站零圆角（--r-*: 0），去重框、去阴影，靠表层微差 + 单向 1px 细线 + 留白分层。
+ *   2. 界面无彩：只有「花青/霜蓝」与「朱砂」两种彩色。
+ *   3. 惜朱如印：花青（--indigo）负责结构、链接、导航下划线与焦点；
+ *      朱砂（--seal）只用于品牌方印「雪」、韵脚/朱批/校勘警告与交互点睛。
+ *   4. 所有对比度按 WCAG 2.1 AA 验算（正文 ≥ 4.5:1）。
+ * ========================================================================== */
+
+:root {
+  /* 标题、导航、索引：清峻仿宋（无自托管时平滑回退系统仿宋/宋体） */
+  --font-display: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Serif SC", "Songti SC", serif;
+  /* 诗词正文、眉批、竖排诗笺 */
+  --font-poem: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  /* 通用界面（阅读与文库页用仿宋，工作台区用黑体） */
+  --font-ui: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  /* 数据、编号、页码、行号、统计 */
+  --font-mono: "Sarasa Mono SC", "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+[data-surface="workbench"] {
+  --font-ui: var(--font-sans);
+}
+
+/* ---------- 字号阶梯（1.25 比例） ---------------------------------------- */
+:root {
+  --text-xs: 0.75rem;   /* 12 */
+  --text-sm: 0.875rem;  /* 14 */
+  --text-base: 1rem;    /* 16 */
+  --text-md: 1.125rem;  /* 18 */
+  --text-lg: 1.25rem;   /* 20 */
+  --text-xl: 1.5rem;    /* 24 */
+  --text-2xl: 2rem;     /* 32 */
+  --text-3xl: 2.5rem;   /* 40 */
+  --text-4xl: 3.25rem;  /* 52 */
+
+  --leading-ui: 1.55;
+  --leading-read: 2.1;
+  --leading-column: 2.15;
+
+  --tracking-display: 0.06em;
+  --tracking-title: 0.24em;
+  --tracking-poem: 0.06em;
+}
+
+/* ---------- 间距 / 版心 / 零圆角 / 动效 / 层级 ----------------------------- */
+:root {
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-6: 24px; --sp-8: 32px; --sp-12: 48px; --sp-16: 64px;
+
+  --w-read: 46rem;
+  --w-home: 62rem;
+  --w-wide: 74rem;
+  --gutter: var(--sp-6);
+
+  /* 清峻文库：全站零圆角 */
+  --r-sm: 0px;
+  --r-md: 0px;
+  --r-lg: 0px;
+
+  --t-fast: 140ms;
+  --t-base: 220ms;
+  --t-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --z-nav: 20;
+  --z-sticky: 30;
+  --z-overlay: 50;
+  --z-tooltip: 60;
+  --z-toast: 70;
+}
+
+/* ============================================================================
+ * 昼 · 雪竹纸（默认，data-theme 缺失或为 light）
+ * ========================================================================== */
+:root {
+  color-scheme: light;
+  --bg: #F2F4F0;            /* 雪竹纸 */
+  --bg-rgb: 242 244 240;
+  --surface: #F9FAF7;       /* 轻纸面 */
+  --surface-rgb: 249 250 247;
+  --surface-2: #E8ECE5;     /* 压深纸面 */
+  --surface-2-rgb: 232 236 229;
+
+  --text: #191D22;          /* 松烟墨 */
+  --text-rgb: 25 29 34;
+  --muted: #58616D;         /* 淡墨（对雪竹纸 > 5.4:1） */
+  --muted-rgb: 88 97 109;
+  --faint: rgba(25, 29, 34, 0.36);
+
+  --line: rgba(39, 73, 109, 0.20);
+  --line-strong: rgba(39, 73, 109, 0.38);
+  --rail: rgba(39, 73, 109, 0.24);
+  --rail-soft: rgba(39, 73, 109, 0.09);
+
+  --indigo: #27496D;        /* 花青（对雪竹纸 8.32:1） */
+  --indigo-rgb: 39 73 109;
+  --indigo-soft: rgba(39, 73, 109, 0.07);
+  --ice: var(--indigo);
+
+  --seal: #B5322A;          /* 朱砂（对雪竹纸 5.57:1） */
+  --seal-rgb: 181 50 42;
+  --seal-text: #B5322A;
+  --seal-soft: rgba(181, 50, 42, 0.08);
+
+  --inverse-bg: #191D22;
+  --inverse-text: #F2F4F0;
+
+  --ok: #2F6F5E;
+  --warn: #7A5A16;
+  --danger: #A33124;
+  --info: var(--indigo);
+  --overlay: #000000;
+
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--indigo);
+}
+
+/* ============================================================================
+ * 夜 · 松烟墨（data-theme="dark"）
+ * ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13161A;            /* 松烟墨纸 */
+  --bg-rgb: 19 22 26;
+  --surface: #181C22;
+  --surface-rgb: 24 28 34;
+  --surface-2: #20252D;
+  --surface-2-rgb: 32 37 45;
+
+  --text: #E6E5DE;          /* 雪宣 */
+  --text-rgb: 230 229 222;
+  --muted: #98A1AC;         /* 霜灰（对松烟墨 > 7.1:1） */
+  --muted-rgb: 152 161 172;
+  --faint: rgba(230, 229, 222, 0.34);
+
+  --line: rgba(143, 176, 208, 0.20);
+  --line-strong: rgba(143, 176, 208, 0.36);
+  --rail: rgba(143, 176, 208, 0.26);
+  --rail-soft: rgba(143, 176, 208, 0.10);
+
+  --indigo: #8FB0D0;        /* 霜蓝（对松烟墨 > 7.8:1） */
+  --indigo-rgb: 143 176 208;
+  --indigo-soft: rgba(143, 176, 208, 0.09);
+  --ice: var(--indigo);
+
+  --seal: #E56450;          /* 夜读朱批（对松烟墨 > 5.2:1） */
+  --seal-rgb: 229 100 80;
+  --seal-text: #E56450;
+  --seal-soft: rgba(229, 100, 80, 0.12);
+
+  --inverse-bg: #E6E5DE;
+  --inverse-text: #13161A;
+
+  --ok: #6FAE9D;
+  --warn: #D9A75E;
+  --danger: #FF8A7A;
+  --info: var(--indigo);
+  --overlay: #000000;
+}
+
+/* ---------- 填词引擎语义色（○平 ●仄 ◎可，花青+朱批+形状编码） ---------------- */
+:root {
+  --tone-ping: var(--text);
+  --tone-ze: var(--muted);
+  --tone-ke: var(--muted);
+  --tone-rhyme: var(--seal-text);
+  --tone-rhyme-bg: var(--seal-soft);
+  --tone-error: var(--seal-text);
+  --tone-multi: var(--indigo);
+  --tone-unknown: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --text-4xl: var(--text-2xl);
+    --text-3xl: var(--text-xl);
+    --gutter: var(--sp-4);
+  }
+}

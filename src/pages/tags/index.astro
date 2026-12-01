@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
+import { toChineseNumeral } from '../../utils/zh-numeral.js';
 
-// 标签索引页：只列标签与篇数（文章列表挪到 /tags/<标签>/ 并按 20 篇分页）
 const allPosts = await getCollection('blog');
 
 const tagMap: Record<string, number> = {};
@@ -19,35 +19,32 @@ const sortedTags = Object.keys(tagMap).sort((a, b) => tagMap[b] - tagMap[a]);
 ---
 
 <BaseLayout title="标签 · yuki's stop" description="按体裁标签">
-  <div class="py-4 sm:py-6 max-w-4xl mx-auto">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-paper pb-6 mb-8">
+  <div class="py-2 sm:py-4 max-w-[46rem] mx-auto">
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5 mb-8">
       <div>
-        <div class="inline-flex items-center gap-2 text-xs font-serif text-seal mb-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-seal"></span>
-          <span>标签</span>
+        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1.5">
+          韵体索引
         </div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-bold text-ink">
+        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.14em]">
           标签
         </h1>
       </div>
-      <div class="text-xs text-ink-muted font-mono">
-        共 {sortedTags.length} 个标签 · {allPosts.length} 篇
+      <div class="text-xs text-[var(--muted)] tabular">
+        {sortedTags.length} 目 · {allPosts.length} 篇
       </div>
-    </div>
+    </header>
 
-    <!-- Tag Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-      {sortedTags.map((tag) => (
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
+      {sortedTags.map((tag, idx) => (
         <a
           href={`/tags/${encodeURIComponent(tag)}/`}
-          class="paper-card p-5 no-underline group flex items-center justify-between gap-3"
-          data-tilt
+          class="wenku-entry group flex items-baseline justify-between gap-3"
         >
-          <span class="font-serif font-semibold text-sm text-ink group-hover:text-seal transition-colors">
-            <span class="text-seal text-[10px] mr-1">#</span>{tag}
+          <span class="wenku-entry__title font-serif text-base flex items-baseline gap-2.5 min-w-0">
+            <span class="text-xs text-[var(--indigo)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
+            <span class="truncate group-hover:underline underline-offset-4 decoration-[var(--indigo)]">{tag}</span>
           </span>
-          <span class="text-[11px] font-mono text-ink-muted bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded flex-shrink-0">
+          <span class="text-xs tabular text-[var(--muted)] flex-shrink-0">
             {tagMap[tag]} 篇
           </span>
         </a>

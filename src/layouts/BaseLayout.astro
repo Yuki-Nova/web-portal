@@ -14,6 +14,10 @@ interface Props {
   image?: string;
   /** OG 类型：普通页面 website，文章详情页 article */
   type?: 'website' | 'article';
+  /** 版心宽度：read（46rem）/ home（62rem）/ wide（74rem） */
+  width?: 'read' | 'home' | 'wide';
+  /** 界面字体语义：editorial（仿宋）/ workbench（黑体） */
+  surface?: 'editorial' | 'workbench';
 }
 
 const {
@@ -21,16 +25,21 @@ const {
   description = '诗词、照片与工具',
   image = '/og-default.png',
   type = 'website',
+  width = 'home',
+  surface = 'editorial',
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
-// 搜索索引不再内联到页面，改由 SearchModal 打开时按需拉取 /search-index.json
-
-// 社交分享元数据（canonical / OG / Twitter Card）。
-// astro.config.mjs 已设 site，故这里一律用绝对 URL —— OG 协议要求绝对地址。
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(image, Astro.site);
 const SITE_NAME = "yuki's stop";
+
+const maxWClass =
+  width === 'read'
+    ? 'max-w-[46rem]'
+    : width === 'wide'
+      ? 'max-w-[74rem]'
+      : 'max-w-[62rem]';
 ---
 
 <!doctype html>
@@ -43,9 +52,6 @@ const SITE_NAME = "yuki's stop";
     <title>{title}</title>
     <meta name="description" content={description} />
 
-    <!-- canonical + 社交分享（OG / Twitter Card）。
-         og:image 必须是绝对 URL；默认图 public/og-default.png 由
-         scripts/make-og-image.py 生成（见该脚本头部说明）。 -->
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={SITE_NAME} />
@@ -61,30 +67,9 @@ const SITE_NAME = "yuki's stop";
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
 
-    <!-- Google Fonts（异步加载）：media=print 先不参与渲染阻塞，加载完再切回 all。
-         外网不可达时首屏不会再被字体请求拖住；无 JS 场景由 noscript 兜底。 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      />
-    </noscript>
-
-    <!-- Astro View Transitions for seamless app-like navigation -->
     <ClientRouter />
 
-    <!-- 主题应用：首次加载防 FOUC + 客户端导航后重新应用。
-         View Transitions 的 swap 会用新页面的 <html> 属性覆盖当前文档，而 SSR 输出的
-         <html> 不带 data-theme，属性被抹掉 → 换页时闪一下昼模式（localStorage 里其实
-         还记着夜模式，所以刷新又恢复）。故监听 astro:after-swap 把主题补回来。 -->
+    <!-- 主题应用：首次加载防闪白 + View Transitions swap 后补回 data-theme -->
     <script is:inline>
       (function () {
         function applyTheme() {
@@ -103,7 +88,6 @@ const SITE_NAME = "yuki's stop";
 
         applyTheme();
 
-        // 内联脚本在每次客户端导航时可能被重新执行，用标志位避免重复注册监听
         if (!window.__shiroThemeWatcher) {
           window.__shiroThemeWatcher = true;
           document.addEventListener('astro:after-swap', applyTheme);
@@ -111,35 +95,27 @@ const SITE_NAME = "yuki's stop";
       })();
     </script>
   </head>
-  <body class="bg-canvas text-ink antialiased min-h-screen flex flex-col font-sans transition-colors duration-200">
-    <!-- 随风碎雪背景层（Task 5.1）：fixed + z-0 + pointer-events:none，
-         不接管任何鼠标事件。main / footer 只加 position:relative（**不要**加 z-index）：
-         它们与雪层同属「定位元素」这一绘制层，靠 DOM 顺序即可压在雪层之上；
-         一旦给 main 加 z-index，就会建出层叠上下文，把内部的固定挂件
-         （如文章页的阅读印章 z-40）关在里面，反被排在后面的 footer 盖住。 -->
+  <body
+    data-mode="wenku"
+    data-surface={surface}
+    class="bg-canvas text-ink antialiased min-h-screen flex flex-col"
+  >
+    <!-- 随风碎雪背景层：fixed z-0 + pointer-events:none；main 与 footer 不加 z-index -->
     <YukiSnow client:idle />
 
     <Header currentPath={currentPath} />
-    <main class="relative flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <main class={`relative flex-1 w-full ${maxWClass} mx-auto px-4 sm:px-6 py-8 sm:py-12`}>
       <slot />
     </main>
     <Footer />
 
-    {/* 搜索弹窗必须挂在 body 末尾（不在 Header 的 backdrop-blur 容器内，
-        才能用 fixed 覆盖全屏），且不能用 Vue 的 Teleport —— 见 AGENTS.md 坑点一。
-        触发按钮在 Header 内（SearchTrigger），通过 shiro:open-search 事件通信。 */}
+    {/* 搜索弹窗挂在 body 末尾，禁止使用 <Teleport> */}
     <SearchModal client:idle />
 
-    <!-- 站内音乐播放器（左下角悬浮）。transition:persist 让组件跨客户端导航保活，
-         这样展开状态与当前曲目不会因换页丢失；真正出声的官方 iframe 由该组件
-         挂到 <html> 下（不随 <body> 被换掉），所以换页时音乐不中断。
-         注意 persist 值为显式命名，SSR 每页都要输出同一标记，故必须留在 BaseLayout。 -->
+    {/* 站内音乐播放器：iframe 由脚本挂到 <html> 下以保持换页不断播 */}
     <YukiPlayer client:idle transition:persist="yuki-player" />
 
-    <!-- 装饰性交互脚本（落印涟漪 Task 1.1 / 游丝光标 Task 1.2 / 宣纸微倾 Task 2.1+2.2）。
-         Astro 会把这些 `<script src="...">` 作为模块打包，**每个页面只执行一次**；
-         ClientRouter 换页时模块不重跑，页面级初始化统一走 motion.js 的 onPageLoad()。
-         触屏与 prefers-reduced-motion 下各自静默降级，不做任何注册。 -->
+    <!-- 文库化装饰动效（方印落纸涟漪 / 诗笺微倾 / 狼毫游丝光标） -->
     <script src="../scripts/stamp-ripple.js"></script>
     <script src="../scripts/paper-tilt.js"></script>
     <script src="../scripts/ink-cursor.js"></script>

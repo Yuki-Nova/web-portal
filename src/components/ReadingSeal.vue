@@ -1,9 +1,4 @@
 <template>
-  <!--
-    Task 4.1 朱砂印阅读进度指示器。
-    固定于文章页右下角：印章内朱砂墨汁随滚动百分比自下而上注入，点击平滑回顶并落章一按。
-    z-40 —— 低于吸顶导航（z-50）与各类弹层，不与它们争层级。
-  -->
   <button
     type="button"
     class="reading-seal"
@@ -22,11 +17,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
-/** 阅读进度 0~1 */
 const progress = ref(0);
-/** 顶部时隐藏，向下滚动一小段才浮现 */
 const visible = ref(false);
-/** 点击后的落章按压动画标记 */
 const stamping = ref(false);
 
 const percent = computed(() => Math.round(progress.value * 100));
@@ -43,7 +35,6 @@ function measure() {
 }
 
 function onScroll() {
-  // 滚动事件频率极高，统一收敛到每帧一次计算
   if (frameId) return;
   frameId = window.requestAnimationFrame(measure);
 }
@@ -61,7 +52,7 @@ function backToTop() {
   window.clearTimeout(stampTimer);
   stampTimer = window.setTimeout(() => {
     stamping.value = false;
-  }, 340);
+  }, 300);
 }
 
 onMounted(() => {
@@ -83,22 +74,21 @@ onBeforeUnmount(() => {
   position: fixed;
   right: 1.25rem;
   bottom: 1.5rem;
-  z-index: 40;
+  z-index: 30;
   width: 44px;
   height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid var(--color-seal-border);
-  border-radius: 6px;
-  background-color: var(--color-seal-soft);
+  border: 1px solid var(--seal-border);
+  border-radius: 0;
+  background-color: var(--surface);
   cursor: pointer;
-  box-shadow: var(--shadow-paper);
   opacity: 0;
-  transform: translateY(8px);
+  transform: scale(1.08);
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease), border-color var(--t-fast) var(--ease);
 }
 
 @media (min-width: 640px) {
@@ -110,49 +100,42 @@ onBeforeUnmount(() => {
 
 .reading-seal.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: scale(1);
   pointer-events: auto;
 }
 
 .reading-seal:hover {
-  border-color: var(--color-seal);
+  border-color: var(--seal);
 }
 
-.reading-seal:focus-visible {
-  outline: 1px solid var(--color-seal);
-  outline-offset: 2px;
-}
-
-/* 朱砂墨汁：高度即阅读百分比 */
 .reading-seal__ink {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: calc(var(--seal-progress, 0) * 100%);
-  background-color: rgb(var(--color-seal-rgb) / 0.22);
-  border-top: 1px solid rgb(var(--color-seal-rgb) / 0.45);
+  background-color: var(--seal-soft);
+  border-top: 1px solid var(--seal-border);
   transition: height 0.12s linear;
 }
 
 .reading-seal__glyph {
   position: relative;
-  font-family: var(--font-serif);
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 18px;
   line-height: 1;
   font-weight: 600;
-  color: var(--color-seal);
+  color: var(--seal-text);
   user-select: none;
 }
 
-/* 点击回顶时的落章按压 */
 .reading-seal.is-stamping {
-  animation: reading-seal-press 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: reading-seal-press 0.28s var(--ease);
 }
 
 @keyframes reading-seal-press {
   0% { transform: scale(1); }
-  35% { transform: scale(0.9); }
+  40% { transform: scale(0.91) translateY(1px); }
   100% { transform: scale(1); }
 }
 

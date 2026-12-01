@@ -1,156 +1,237 @@
-/* src/styles/tokens.css - 纸墨·新文人设计系统核心令牌
- *
- * 命名约定：
- *   --color-x      供 CSS 直接引用的颜色值
- *   --color-x-rgb  RGB 通道三元组，仅供 Tailwind 的 rgb(var(--x-rgb) / <alpha-value>) 使用。
- *                  Tailwind 3 无法对 var() 形式的颜色计算透明度（bg-seal/5 会静默不生成），
- *                  凡需要 /5、/15 这类修饰符的颜色，必须额外提供通道变量。
- */
+/* ============================================================================
+ * src/styles/tokens.css · 清峻文库 × 雪竹铅印（全站统一设计令牌）
+ * ----------------------------------------------------------------------------
+ * 1. 全站零圆角（--r-*: 0px），去重框、去阴影，靠表层微差 + 单向 1px 细线 + 留白分层。
+ * 2. 界面无彩：只有「花青/霜蓝」（--indigo）与「朱砂」（--seal）。
+ * 3. 惜朱如印：花青负责结构、链接、焦点与激活态；朱砂只做方印、韵脚、批注与点睛。
+ * 4. 末尾保留 Tailwind 3 通道映射与诗词工坊兼容别名（阶段 5/8 逐步收口）。
+ * ========================================================================== */
 
 :root {
-  /* ── 基础色：日光宣纸态 ── */
-  --color-canvas: #f9f8f5;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #ffffff;
-  --color-ink: #1f2124;
-  --color-ink-muted: #5c6370;
-  --color-ink-faint: #9ca3af;
-  --color-border: rgba(31, 33, 36, 0.07);
-  --color-border-subtle: rgba(31, 33, 36, 0.04);
+  --font-display: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Serif SC", "Songti SC", serif;
+  --font-poem: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  --font-ui: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Sarasa Mono SC", "JetBrains Mono", ui-monospace, Consolas, monospace;
 
-  /* ── 通道变量（Tailwind 透明度修饰符专用）── */
-  --color-canvas-rgb: 249 248 245;
-  --color-surface-rgb: 255 255 255;
-  --color-surface-elevated-rgb: 255 255 255;
-  --color-ink-rgb: 31 33 36;
-  --color-ink-muted-rgb: 92 99 112;
-  --color-ink-faint-rgb: 156 163 175;
+  /* 字号阶梯 */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.5rem;
+  --text-4xl: 3.25rem;
 
-  /* ── 朱砂印（全站唯一品牌灵魂色）── */
-  --color-seal: #a61b29;
-  --color-seal-rgb: 166 27 41;
-  --color-seal-soft: rgba(166, 27, 41, 0.08);
-  --color-seal-border: rgba(166, 27, 41, 0.25);
+  --leading-ui: 1.55;
+  --leading-read: 2.1;
+  --leading-column: 2.15;
 
-  /* ── 宣纸反光（卡片 3D 微倾时的纤维光泽）──
-   * 只被 global.css 的 [data-tilt]::after 以 rgb(var(--sheen-rgb) / a) 消费，
-   * 纯 CSS 直引，不参与 Tailwind 透明度修饰符。 */
-  --sheen-rgb: 255 255 255;
+  /* 间距 / 版心 / 零圆角 / 动效 / 层级 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
 
-  /* ── 麦穗流金（学术工作台专用）── */
-  --color-amber: #c68a36;
-  --color-amber-rgb: 198 138 54;
-  --color-amber-soft: rgba(198, 138, 54, 0.1);
+  --w-read: 46rem;
+  --w-home: 62rem;
+  --w-wide: 74rem;
+  --gutter: var(--sp-6);
 
-  /* ── 功能语义色：独立于品牌色，不随主题漂移 ── */
-  --color-success: #5b8c7e;
-  --color-warning: #b8954a;
-  --color-danger: #c04a3a;
-  --color-error-bg: #fdf0ee;
-  --color-error-text: #c04a3a;
-  --color-multi-bg: #f3eef8;
-  --color-multi-text: #7c6b8e;
-  --color-multi-border: #bfafd0;
+  --r-sm: 0px;
+  --r-md: 0px;
+  --r-lg: 0px;
 
-  /* ── 平仄墨阶与韵脚朱批 ── */
-  --tone-ping: var(--color-ink);
-  --tone-ze: var(--color-ink-muted);
-  --tone-ke: var(--color-ink-faint);
-  --tone-rhyme-bg: var(--color-seal-soft);
-  --tone-rhyme-text: var(--color-seal);
-  --tone-ping-bg: rgb(var(--color-ink-rgb) / 0.06);
+  --t-fast: 140ms;
+  --t-base: 220ms;
+  --t-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* ── 纸感阴影 ── */
-  --shadow-paper: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.05);
-  --shadow-paper-hover: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 20px 40px -4px rgba(0, 0, 0, 0.08);
-
-  /* ── 字体 ── */
-  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
-  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-poetry: "Cardo", "Noto Serif SC", "Source Han Serif SC", "Zen Old Mincho",
-    "Shippori Mincho", "SimSun", serif;
+  --z-nav: 20;
+  --z-sticky: 30;
+  --z-overlay: 50;
+  --z-tooltip: 60;
+  --z-toast: 70;
 }
 
+[data-surface="workbench"] {
+  --font-ui: var(--font-sans);
+}
+
+/* ── 昼 · 雪竹纸（默认，data-theme 缺失或为 light） ── */
+:root {
+  color-scheme: light;
+  --bg: #F2F4F0;
+  --bg-rgb: 242 244 240;
+  --surface: #F9FAF7;
+  --surface-rgb: 249 250 247;
+  --surface-2: #E8ECE5;
+  --surface-2-rgb: 232 236 229;
+
+  --text: #191D22;
+  --text-rgb: 25 29 34;
+  --muted: #58616D;
+  --muted-rgb: 88 97 109;
+  --faint: rgba(25, 29, 34, 0.36);
+
+  --line: rgba(39, 73, 109, 0.20);
+  --line-strong: rgba(39, 73, 109, 0.38);
+  --rail: rgba(39, 73, 109, 0.24);
+  --rail-soft: rgba(39, 73, 109, 0.09);
+
+  --indigo: #27496D;
+  --indigo-rgb: 39 73 109;
+  --indigo-soft: rgba(39, 73, 109, 0.07);
+  --ice: var(--indigo);
+
+  --seal: #B5322A;
+  --seal-rgb: 181 50 42;
+  --seal-text: #B5322A;
+  --seal-soft: rgba(181, 50, 42, 0.08);
+  --seal-border: rgba(181, 50, 42, 0.34);
+
+  --inverse-bg: #191D22;
+  --inverse-text: #F2F4F0;
+
+  --ok: #2F6F5E;
+  --warn: #7A5A16;
+  --danger: #A33124;
+  --info: var(--indigo);
+  --overlay: #000000;
+
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--indigo);
+
+  /* 语义状态 */
+  --color-error-bg: rgba(181, 50, 42, 0.08);
+  --color-error-text: #B5322A;
+  --color-multi-bg: rgba(39, 73, 109, 0.07);
+  --color-multi-text: #27496D;
+  --color-multi-border: rgba(39, 73, 109, 0.35);
+}
+
+/* ── 夜 · 松烟墨（data-theme="dark"） ── */
 :root[data-theme="dark"] {
-  /* ── 基础色：玄墨沉夜态 ── */
-  --color-canvas: #121417;
-  --color-surface: #181b1f;
-  --color-surface-elevated: #20242a;
-  --color-ink: #e2dfd7;
-  --color-ink-muted: #8e95a2;
-  --color-ink-faint: #575d69;
-  --color-border: rgba(226, 223, 215, 0.08);
-  --color-border-subtle: rgba(226, 223, 215, 0.04);
+  color-scheme: dark;
+  --bg: #13161A;
+  --bg-rgb: 19 22 26;
+  --surface: #181C22;
+  --surface-rgb: 24 28 34;
+  --surface-2: #20252D;
+  --surface-2-rgb: 32 37 45;
 
-  /* ── 通道变量 ── */
-  --color-canvas-rgb: 18 20 23;
-  --color-surface-rgb: 24 27 31;
-  --color-surface-elevated-rgb: 32 36 42;
-  --color-ink-rgb: 226 223 215;
-  --color-ink-muted-rgb: 142 149 162;
-  --color-ink-faint-rgb: 87 93 105;
+  --text: #E6E5DE;
+  --text-rgb: 230 229 222;
+  --muted: #98A1AC;
+  --muted-rgb: 152 161 172;
+  --faint: rgba(230, 229, 222, 0.34);
 
-  /* ── 朱砂印 ── */
-  --color-seal: #e05256;
-  --color-seal-rgb: 224 82 86;
-  --color-seal-soft: rgba(224, 82, 86, 0.12);
-  --color-seal-border: rgba(224, 82, 86, 0.3);
+  --line: rgba(143, 176, 208, 0.20);
+  --line-strong: rgba(143, 176, 208, 0.36);
+  --rail: rgba(143, 176, 208, 0.26);
+  --rail-soft: rgba(143, 176, 208, 0.10);
 
-  /* ── 宣纸反光（玄墨态改用偏暖的月白，避免白斑过于刺眼）── */
-  --sheen-rgb: 226 223 215;
+  --indigo: #8FB0D0;
+  --indigo-rgb: 143 176 208;
+  --indigo-soft: rgba(143, 176, 208, 0.09);
+  --ice: var(--indigo);
 
-  /* ── 麦穗流金 ── */
-  --color-amber: #d4a359;
-  --color-amber-rgb: 212 163 89;
-  --color-amber-soft: rgba(212, 163, 89, 0.12);
+  --seal: #E56450;
+  --seal-rgb: 229 100 80;
+  --seal-text: #E56450;
+  --seal-soft: rgba(229, 100, 80, 0.12);
+  --seal-border: rgba(229, 100, 80, 0.36);
 
-  /* ── 功能语义色（暗色态提亮）── */
-  --color-success: #6fae9d;
-  --color-warning: #d3a75e;
-  --color-danger: #ef8f80;
-  --color-error-bg: rgba(192, 74, 58, 0.14);
-  --color-error-text: #ef8f80;
-  --color-multi-bg: rgba(167, 139, 250, 0.14);
-  --color-multi-text: #b5a5e0;
-  --color-multi-border: #8f7fc0;
+  --inverse-bg: #E6E5DE;
+  --inverse-text: #13161A;
 
-  /* ── 平仄墨阶与韵脚朱批 ── */
-  --tone-ping: var(--color-ink);
-  --tone-ze: var(--color-ink-muted);
-  --tone-ke: var(--color-ink-faint);
-  --tone-rhyme-bg: var(--color-seal-soft);
-  --tone-rhyme-text: var(--color-seal);
-  --tone-ping-bg: rgb(var(--color-ink-rgb) / 0.1);
+  --ok: #6FAE9D;
+  --warn: #D9A75E;
+  --danger: #FF8A7A;
+  --info: var(--indigo);
+  --overlay: #000000;
 
-  /* ── 纸感阴影 ── */
-  --shadow-paper: 0 1px 3px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.4);
-  --shadow-paper-hover: 0 4px 8px rgba(0, 0, 0, 0.4), 0 24px 48px rgba(0, 0, 0, 0.5);
+  --color-error-bg: rgba(229, 100, 80, 0.14);
+  --color-error-text: #E56450;
+  --color-multi-bg: rgba(143, 176, 208, 0.12);
+  --color-multi-text: #8FB0D0;
+  --color-multi-border: rgba(143, 176, 208, 0.40);
 }
 
-/* ── 诗词工坊兼容层 ──
- * src/components/poetry/ 下的组件由 poetry_tool 整体迁移而来，内部 scoped 样式仍按旧令牌名书写
- * （--paper-card / --ink / --accent / --ping-bg 等 25 个）。此处做别名映射，无需逐个改写组件样式。
- * 全部指向纸墨令牌，随 data-theme 自动联动。
- */
+/* ── 填词引擎语义色（○平 ●仄 ◎可，花青+朱批+形状编码） ── */
 :root {
-  --ink: var(--color-ink);
-  --ink-light: var(--color-ink-muted);
-  --ink-muted: var(--color-ink-muted);
-  --paper: var(--color-surface);
-  --paper-card: var(--color-surface);
-  --paper-warm: var(--color-canvas);
-  --border: var(--color-border);
-  --border-light: var(--color-border-subtle);
-  --accent: var(--color-seal);
-  --accent-soft: var(--color-seal-soft);
+  --tone-ping: var(--text);
+  --tone-ze: var(--muted);
+  --tone-ke: var(--muted);
+  --tone-rhyme: var(--seal-text);
+  --tone-rhyme-bg: var(--seal-soft);
+  --tone-error: var(--seal-text);
+  --tone-multi: var(--indigo);
+  --tone-unknown: var(--muted);
+}
 
-  /* 平仄 / 韵脚 / 多音 / 出韵语义色 */
+/* ── 兼容映射层（供 Tailwind 3 通道修饰符与待重构组件平滑过渡） ── */
+:root {
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-2);
+  --color-ink: var(--text);
+  --color-ink-muted: var(--muted);
+  --color-ink-faint: var(--faint);
+  --color-border: var(--line);
+  --color-border-subtle: var(--rail-soft);
+
+  --color-canvas-rgb: var(--bg-rgb);
+  --color-surface-rgb: var(--surface-rgb);
+  --color-surface-elevated-rgb: var(--surface-2-rgb);
+  --color-ink-rgb: var(--text-rgb);
+  --color-ink-muted-rgb: var(--muted-rgb);
+  --color-ink-faint-rgb: var(--muted-rgb);
+
+  --color-seal: var(--seal);
+  --color-seal-rgb: var(--seal-rgb);
+  --color-seal-soft: var(--seal-soft);
+  --color-seal-border: var(--seal-border);
+
+  --color-amber: var(--indigo);
+  --color-amber-rgb: var(--indigo-rgb);
+  --color-amber-soft: var(--indigo-soft);
+
+  --color-success: var(--ok);
+  --color-warning: var(--warn);
+  --color-danger: var(--danger);
+
+  --tone-rhyme-text: var(--seal-text);
+  --tone-ping-bg: rgb(var(--text-rgb) / 0.06);
+
+  --shadow-paper: none;
+  --shadow-paper-hover: none;
+
+  --font-serif: var(--font-display);
+  --font-poetry: var(--font-poem);
+
+  /* 诗词工坊兼容别名 */
+  --ink: var(--text);
+  --ink-light: var(--muted);
+  --ink-muted: var(--muted);
+  --paper: var(--surface);
+  --paper-card: var(--surface);
+  --paper-warm: var(--bg);
+  --border: var(--line);
+  --border-light: var(--rail-soft);
+  --accent: var(--seal);
+  --accent-soft: var(--seal-soft);
+
   --ping-bg: var(--tone-ping-bg);
   --ping-text: var(--tone-ping);
   --ze-text: var(--tone-ze);
   --rhyme-bg: var(--tone-rhyme-bg);
-  --rhyme-border: var(--tone-rhyme-text);
+  --rhyme-border: var(--tone-rhyme);
   --error-bg: var(--color-error-bg);
   --error-text: var(--color-error-text);
   --error-underline: var(--color-error-text);
@@ -158,7 +239,23 @@
   --multi-text: var(--color-multi-text);
   --multi-border: var(--color-multi-border);
 
-  --success: var(--color-success);
-  --warning: var(--color-warning);
-  --danger: var(--color-danger);
+  --success: var(--ok);
+  --warning: var(--warn);
+  --danger: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-base: 0ms;
+    --t-slow: 0ms;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --text-4xl: var(--text-2xl);
+    --text-3xl: var(--text-xl);
+    --gutter: var(--sp-4);
+  }
 }

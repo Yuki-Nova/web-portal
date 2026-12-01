@@ -2,22 +2,39 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="404 · yuki's stop" description="页面不存在">
-  <div class="flex flex-col items-center justify-center text-center py-16 sm:py-24">
-    <span class="seal-badge w-14 h-14 text-2xl mb-6 select-none">阙</span>
+<BaseLayout title="404 · yuki's stop" description="此路无雪">
+  <div class="flex flex-col items-center justify-center text-center py-20 sm:py-28">
+    <span class="seal-stamp w-12 h-12 text-2xl mb-6" aria-hidden="true">迷</span>
 
-    <h1 class="text-3xl sm:text-4xl font-serif font-bold text-ink tracking-widest mb-3">
-      404
+    <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.2em] mb-2">
+      此路无雪
     </h1>
-    <p class="text-sm font-serif text-ink-muted tracking-wide mb-10">
-      页面不存在
+    <p class="tabular text-xs text-[var(--muted)] mb-10">
+      HTTP 404 · 寻页未得
     </p>
 
-    <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-serif">
-      <a href="/" class="paper-card px-4 py-2 no-underline text-ink hover:text-seal transition-colors">返回首页</a>
-      <a href="/poems" class="paper-card px-4 py-2 no-underline text-ink hover:text-seal transition-colors">诗词墙</a>
-      <a href="/archives" class="paper-card px-4 py-2 no-underline text-ink hover:text-seal transition-colors">文集编年</a>
-      <a href="/images" class="paper-card px-4 py-2 no-underline text-ink hover:text-seal transition-colors">影廊</a>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <a href="/" class="wenku-btn wenku-btn-primary">返回首页</a>
+      <button
+        type="button"
+        id="open-search-404"
+        class="wenku-btn wenku-btn-secondary"
+      >
+        打开搜索
+      </button>
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  function bind404Search() {
+    const btn = document.getElementById('open-search-404');
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('shiro:open-search'));
+    });
+  }
+  document.addEventListener('astro:page-load', bind404Search);
+  bind404Search();
+</script>

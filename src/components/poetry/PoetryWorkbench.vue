@@ -1,51 +1,8 @@
 <template>
-  <div class="poetry-workbench max-w-5xl mx-auto">
-    <!-- Workbench Header Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-border-paper">
-      <!-- Title & Description -->
-      <div class="flex items-center gap-3">
-        <span class="w-8 h-8 seal-badge text-sm">律</span>
-        <div>
-          <h2 class="text-lg font-serif font-bold text-ink leading-tight">
-            填词
-          </h2>
-          <p class="text-xs text-ink-muted font-serif mt-0.5">
-            153 个词牌 · 平仄与韵脚校验
-          </p>
-        </div>
-      </div>
-
-      <!-- Rhyme Book Switcher & Panel toggle -->
-      <div class="flex items-center gap-2 text-xs font-serif">
-        <span class="text-ink-muted">韵典：</span>
-        <button
-          v-for="(label, key) in RHYME_BOOK_LABELS"
-          :key="key"
-          @click="rhymeBook = key"
-          class="px-2.5 py-1 rounded transition-colors"
-          :class="
-            effectiveRhymeBook === key
-              ? 'bg-seal/10 text-seal font-medium border border-seal/20'
-              : 'text-ink-muted hover:text-ink hover:bg-black/5 dark:hover:bg-white/5'
-          "
-        >
-          {{ label }}
-        </button>
-
-        <span class="text-border-paper mx-1">|</span>
-
-        <button
-          @click="panelOpen = !panelOpen"
-          class="px-2.5 py-1 rounded border border-border-paper text-ink hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-        >
-          {{ panelOpen ? '隐藏说明' : '词牌说明' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Pattern Selector Row -->
-    <div class="mb-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-      <div class="flex-1">
+  <div class="poetry-workbench">
+    <!-- 顶部控制条：词牌选择 + 韵书切换 + 说明开关 -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-5 border-b border-[var(--line)]">
+      <div class="flex-1 min-w-0">
         <PatternSelector
           :grouped="groupedPatterns"
           :current="currentPattern"
@@ -54,33 +11,76 @@
         />
       </div>
 
-      <!-- Draft Status -->
-      <div v-if="draftRestored" class="flex items-center gap-2 text-xs font-serif text-amber bg-amber/10 px-3 py-1.5 rounded border border-amber/20">
-        <span>已自动恢复上次草稿</span>
-        <button @click="clearDraft" class="underline hover:text-seal transition-colors">
-          清空
+      <div class="flex flex-wrap items-center gap-3 text-xs font-serif">
+        <div class="flex items-center gap-2">
+          <span class="text-[var(--muted)]">韵书：</span>
+          <button
+            v-for="(label, key) in RHYME_BOOK_LABELS"
+            :key="key"
+            type="button"
+            @click="rhymeBook = key"
+            class="pb-0.5 border-b-[1.5px] transition-colors cursor-pointer"
+            :class="
+              effectiveRhymeBook === key
+                ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+                : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
+            "
+          >
+            {{ label }}
+          </button>
+          <button
+            v-if="rhymeBook"
+            type="button"
+            @click="rhymeBook = ''"
+            class="text-[11px] text-[var(--muted)] hover:text-[var(--indigo)] underline cursor-pointer"
+            title="恢复按体裁自动匹配韵书"
+          >
+            自动
+          </button>
+        </div>
+
+        <span class="text-[var(--line)]" aria-hidden="true">|</span>
+
+        <button
+          type="button"
+          @click="panelOpen = !panelOpen"
+          class="wenku-btn wenku-btn-secondary min-h-[32px] px-2.5 py-1 text-xs"
+        >
+          {{ panelOpen ? '收起词牌说明' : '词牌说明' }}
         </button>
       </div>
     </div>
 
-    <!-- Main Workspace Area -->
+    <!-- 草稿恢复提示 -->
+    <div
+      v-if="draftRestored"
+      class="mb-4 px-3 py-2 flex items-center justify-between gap-3 text-xs font-serif bg-[var(--indigo-soft)] border-l-2 border-[var(--indigo)] text-[var(--indigo)]"
+    >
+      <span>已自动恢复上次草稿（含词牌与韵书）</span>
+      <button
+        type="button"
+        @click="clearDraft"
+        class="underline hover:text-[var(--seal-text)] transition-colors cursor-pointer"
+      >
+        清空草稿
+      </button>
+    </div>
+
+    <!-- 主工作区：左稿纸与眉批 + 右词谱与说明 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Left / Center: Editor & Feedback (8 or 12 columns) -->
-      <div :class="panelOpen ? 'lg:col-span-8' : 'lg:col-span-12'" class="space-y-6">
-        <!-- Pattern Rhythm Preview -->
-        <PatternPreview
-          :pattern="activePattern"
-          :formats="currentPattern?.formats || []"
-          :format-index="formatIndex"
-          @change-format="formatIndex = $event"
-          @jump="onPreviewJump"
+      <div :class="panelOpen ? 'lg:col-span-8' : 'lg:col-span-12'" class="space-y-4 min-w-0">
+        <!-- 朱笔眉批：置于编辑器上方，点击跳转到对应字并触发词谱联动闪烁 -->
+        <ErrorPanel
+          :errors="errors"
+          :show-empty="inputText.trim().length > 0"
+          @jump="onJumpToError"
         />
 
-        <!-- Poetry Editor IDE -->
+        <!-- 填词稿纸 IDE -->
         <PoetryIDE
           ref="ideRef"
           v-model="inputText"
-          :pattern="currentPattern"
+          :pattern="activePattern"
           :match-results="matchResults"
           :stats="stats"
           :errors="errors"
@@ -88,73 +88,136 @@
           :rhyme-book="effectiveRhymeBook"
           :rhyme-result="rhymeResult"
           :analyzing="analyzing"
+          :pulse-pos="pulsePos"
           @char-click="onCharClick"
           @candidate-select="onCandidateSelect"
         />
 
-        <!-- Bottom Feedback Panels: Rhyme Hint & Error Audit -->
-        <div class="space-y-4">
-          <RhymeHint
-            :rhyme-result="rhymeResult"
-            :rhyme-book="effectiveRhymeBook"
-          />
-          <ErrorPanel
-            :errors="errors"
-            :show-empty="inputText.length > 0"
-            @jump="onJumpToError"
-          />
+        <!-- 底部操作与韵段提示 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="copyDraft"
+              :disabled="!inputText.trim()"
+              class="wenku-btn wenku-btn-secondary min-h-[32px] px-3 py-1 text-xs disabled:opacity-40"
+            >
+              {{ copied ? '已复制' : '复制全文' }}
+            </button>
+            <button
+              type="button"
+              @click="exportOpen = true"
+              :disabled="!inputText.trim()"
+              class="wenku-btn wenku-btn-primary min-h-[32px] px-3 py-1 text-xs disabled:opacity-40"
+            >
+              导出诗笺
+            </button>
+            <button
+              v-if="inputText.trim()"
+              type="button"
+              @click="clearDraft"
+              class="wenku-btn wenku-btn-ghost min-h-[32px] px-2.5 py-1 text-xs"
+            >
+              清空
+            </button>
+          </div>
+
+          <span class="text-[11px] tabular text-[var(--muted)]">
+            {{ inputText.trim() ? '草稿已本地保存' : '输入法选词完成后自动校验' }}
+          </span>
         </div>
+
+        <!-- 韵段与同韵字提示 -->
+        <RhymeHint
+          :rhyme-result="rhymeResult"
+          :rhyme-book="effectiveRhymeBook"
+        />
       </div>
 
-      <!-- Right Column: Cipai Lore & Info Panel -->
-      <aside v-show="panelOpen" class="lg:col-span-4 paper-card p-5 sticky top-20">
-        <div class="flex items-center justify-between border-b border-border-paper pb-3 mb-4 text-xs font-serif text-ink-muted">
-          <span class="font-semibold text-ink">词牌说明</span>
-          <button @click="panelOpen = false" class="hover:text-seal">
-            收起 ✕
-          </button>
-        </div>
+      <!-- 右侧栏：传统 ○ ● ◎ 圈点词谱 + 词牌说明 -->
+      <aside v-show="panelOpen" class="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
+        <PatternPreview
+          :pattern="activePattern"
+          :formats="currentPattern?.formats || []"
+          :format-index="formatIndex"
+          :pulse-pos="pulsePos"
+          @change-format="formatIndex = $event"
+          @jump="onPreviewJump"
+        />
+
         <CipaiInfoPanel :pattern="activePattern" />
       </aside>
+    </div>
+
+    <!-- 若收起右侧栏，仍可在编辑器下方展开词谱 -->
+    <div v-if="!panelOpen" class="mt-6">
+      <PatternPreview
+        :pattern="activePattern"
+        :formats="currentPattern?.formats || []"
+        :format-index="formatIndex"
+        :pulse-pos="pulsePos"
+        @change-format="formatIndex = $event"
+        @jump="onPreviewJump"
+      />
+    </div>
+
+    <!-- 导出诗笺浮层（就地 fixed，禁 Teleport） -->
+    <div
+      v-if="exportOpen"
+      class="fixed inset-0 z-[55] flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="导出诗笺卡片"
+      @click.self="exportOpen = false"
+    >
+      <div class="w-full max-w-lg my-8 p-5 bg-[var(--surface)] border border-[var(--line-strong)]">
+        <div class="flex items-baseline justify-between mb-3 pb-2 border-b border-[var(--line)]">
+          <h3 class="font-serif text-sm text-[var(--text)] m-0">
+            诗笺预览 · {{ activePattern?.name || '填词习作' }}
+          </h3>
+          <button
+            type="button"
+            class="text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] px-2 py-1"
+            @click="exportOpen = false"
+          >
+            关闭
+          </button>
+        </div>
+        <PoemCardPanel
+          :title="activePattern?.name || '习作'"
+          :groups="exportGroups"
+          :tags="activePattern?.type ? [activePattern.type] : []"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-/**
- * 填词案头容器。
- *
- * 与引擎的接口约定（勿凭印象改，以 composables 实际签名为准）：
- *   useCipai()                          → { list }                       （无参）
- *   usePattern(cipaiListRef)            → { selectedId, currentPattern, groupedPatterns, selectPattern(id) }（位置参数）
- *   useAnalysis(text, pattern, override)→ { analyzing, matchResults, stats, errors,
- *                                           multiToneList, rhymeResult, effectiveRhymeBook, setToneOverride }（位置参数）
- *   useDraft({ text, patternId, rhymeBook }) → { load, clear, hasDraft, restored, savedAt }（对象参数，内部自动落盘）
- */
-import { ref, computed, onMounted, nextTick } from 'vue';
+import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import PatternSelector from './PatternSelector.vue';
 import PatternPreview from './PatternPreview.vue';
 import PoetryIDE from './PoetryIDE.vue';
 import RhymeHint from './RhymeHint.vue';
 import ErrorPanel from './ErrorPanel.vue';
 import CipaiInfoPanel from './CipaiInfoPanel.vue';
+import PoemCardPanel from '../PoemCardPanel.vue';
 
+import { RHYME_BOOK_LABELS } from '../../poetry-engine/index.js';
+import { splitPoemGroups } from '../../utils/poem-card.js';
 import { usePattern } from '../../poetry-engine/composables/usePattern.js';
 import { useAnalysis } from '../../poetry-engine/composables/useAnalysis.js';
 import { useDraft } from '../../poetry-engine/composables/useDraft.js';
 import { useCipai } from '../../poetry-engine/composables/useCipai.js';
 
-const RHYME_BOOK_LABELS = {
-  cilin: '词林正韵',
-  pingshui: '平水韵',
-  xinyun: '中华新韵',
-};
-
 const ideRef = ref(null);
 const panelOpen = ref(true);
 const formatIndex = ref(0);
+const copied = ref(false);
+const exportOpen = ref(false);
+const pulsePos = ref(null);
+let pulseTimer = 0;
 
-// 词牌数据与当前格律模板
 const { list: cipaiList } = useCipai();
 const {
   selectedId,
@@ -163,13 +226,9 @@ const {
   selectPattern: selectPatternById,
 } = usePattern(cipaiList);
 
-// 用户手动指定的韵书；空串表示交给引擎按体裁自动推导（诗体→新韵，词牌→词林正韵）
 const rhymeBook = ref('');
-
-// 编辑器输入
 const inputText = ref('');
 
-// 当前格式变体（词牌可含多体）
 const activePattern = computed(() => {
   if (!currentPattern.value) return null;
   const formats = currentPattern.value.formats;
@@ -182,7 +241,6 @@ const activePattern = computed(() => {
   return currentPattern.value;
 });
 
-// 分析引擎：位置参数签名 useAnalysis(text, pattern, rhymeBookOverride)
 const {
   analyzing,
   matchResults,
@@ -194,7 +252,6 @@ const {
   setToneOverride,
 } = useAnalysis(inputText, activePattern, rhymeBook);
 
-// 草稿：对象参数签名；内部已 watch text/patternId/rhymeBook 自动保存，无需外部 saveDraft
 const { load: loadDraft, clear: clearStoredDraft } = useDraft({
   text: inputText,
   patternId: selectedId,
@@ -202,8 +259,10 @@ const { load: loadDraft, clear: clearStoredDraft } = useDraft({
 });
 
 const draftRestored = ref(false);
+let pendingPatternId = null;
 
-// PatternSelector 的 select 事件抛的是词牌 id 字符串（不是对象）
+const exportGroups = computed(() => splitPoemGroups(inputText.value));
+
 const selectPattern = (id) => {
   selectPatternById(id);
   formatIndex.value = 0;
@@ -215,10 +274,14 @@ const clearDraft = () => {
   draftRestored.value = false;
 };
 
-/**
- * 谱面跳转：目标行尚未创建时自动补空行（旧项目 TODO B1.5）。
- * 例：只输入了第 1 行时点击第 8 行 → 自动补齐到 8 行，再定位光标。
- */
+function triggerPulse(line, col) {
+  pulsePos.value = { line, col: col ?? 0, nonce: Date.now() };
+  window.clearTimeout(pulseTimer);
+  pulseTimer = window.setTimeout(() => {
+    pulsePos.value = null;
+  }, 1400);
+}
+
 const onPreviewJump = (line, col) => {
   const text = inputText.value;
   const currentLineCount = text === '' ? 1 : text.split('\n').length;
@@ -226,29 +289,60 @@ const onPreviewJump = (line, col) => {
   if (targetLine > currentLineCount) {
     inputText.value = text + '\n'.repeat(targetLine - currentLineCount);
   }
-  // 等 textarea 更新完成后再定位光标，确保目标行已存在
   nextTick(() => {
     ideRef.value?.jumpTo?.(line, col ?? 0);
+    triggerPulse(line, col ?? 0);
   });
 };
 
-// 错误列表跳转：错误必然出现在已有行上，无需补行
 const onJumpToError = (line, col) => {
-  ideRef.value?.jumpTo?.(line, col ?? 0);
+  const safeCol = col >= 0 ? col : 0;
+  ideRef.value?.jumpTo?.(line, safeCol);
+  triggerPulse(line, safeCol);
 };
 
 const onCharClick = () => {};
 
-// 多音字候选：EditorTooltip 抛 { line, col, char, candidate }
 const onCandidateSelect = ({ line, col, char, candidate }) => {
   if (candidate?.tone) setToneOverride(line, col, char, candidate.tone);
 };
 
+async function copyDraft() {
+  if (!inputText.value.trim()) return;
+  try {
+    await navigator.clipboard?.writeText(inputText.value);
+    copied.value = true;
+    setTimeout(() => {
+      copied.value = false;
+    }, 1800);
+  } catch (e) {}
+}
+
+// 词牌 JSON 异步加载完成后，补还之前待恢复的 patternId
+watch(cipaiList, (list) => {
+  if (pendingPatternId && Array.isArray(list) && list.length > 0) {
+    selectPatternById(pendingPatternId);
+    pendingPatternId = null;
+  }
+});
+
 onMounted(() => {
   const saved = loadDraft();
-  if (saved?.text) {
-    inputText.value = saved.text;
-    draftRestored.value = true;
+  if (saved) {
+    if (saved.rhymeBook) {
+      rhymeBook.value = saved.rhymeBook;
+    }
+    if (saved.patternId) {
+      selectPatternById(saved.patternId);
+      // 若词牌列表尚未加载完成，先记住待异步补选
+      if (selectedId.value !== saved.patternId) {
+        pendingPatternId = saved.patternId;
+      }
+    }
+    if (saved.text) {
+      inputText.value = saved.text;
+      draftRestored.value = true;
+    }
   }
 });
 </script>

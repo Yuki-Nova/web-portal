@@ -5,12 +5,12 @@
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color var(--t-base) var(--ease), color var(--t-base) var(--ease);
   }
 
   body {
@@ -19,67 +19,205 @@
     flex-direction: column;
     margin: 0;
     padding: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    line-height: var(--leading-ui);
   }
 
   ::selection {
-    background-color: var(--color-seal-soft);
-    color: var(--color-seal);
+    background-color: var(--indigo-soft);
+    color: var(--indigo);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
-/* 宣纸卡片容器 */
+/* ── 清峻文库基础构件 ── */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+/* 品牌方印（18px+ 朱底方章） */
+.seal-stamp {
+  display: inline-grid;
+  place-items: center;
+  background-color: var(--seal);
+  color: var(--bg);
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 0;
+  user-select: none;
+}
+
+.seal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--seal-border);
+  background-color: var(--seal-soft);
+  color: var(--seal-text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  border-radius: 0;
+}
+
+/* 兼容期基础面板（零圆角、无阴影、1px 细线） */
 .paper-card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-paper);
-  border-radius: 8px;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.25s ease;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
 
 .paper-card:hover {
-  box-shadow: var(--shadow-paper-hover);
-  border-color: rgba(166, 27, 41, 0.18);
+  border-color: var(--line-strong);
 }
 
-/* ── 宣纸卡片 3D 微倾与反光 ──
- * 由 src/scripts/paper-tilt.js 给 [data-tilt] 元素写 --tilt-x / --tilt-y 与
- * --sheen-x / --sheen-y / --sheen-opacity；未启用（触屏、减弱动效、无 JS）时
- * 变量取默认值 0deg / 0，元素与普通 .paper-card 完全一致。
- * 注意：transform 会创建包含块，不要在 [data-tilt] 内部放 fixed 弹层。
- */
-[data-tilt] {
+/* 按钮体系（朱不做填充） */
+.wenku-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.wenku-btn-primary {
+  background-color: var(--inverse-bg);
+  color: var(--inverse-text);
+  border: 1px solid var(--inverse-bg);
+}
+
+.wenku-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.wenku-btn-secondary {
+  background-color: transparent;
+  color: var(--indigo);
+  border: 1px solid var(--line-strong);
+}
+
+.wenku-btn-secondary:hover {
+  border-color: var(--indigo);
+  background-color: var(--indigo-soft);
+}
+
+.wenku-btn-seal {
+  background-color: transparent;
+  color: var(--seal-text);
+  border: 1px solid var(--seal-border);
+}
+
+.wenku-btn-seal:hover {
+  border-color: var(--seal);
+  background-color: var(--seal-soft);
+}
+
+.wenku-btn-ghost {
+  background-color: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.wenku-btn-ghost:hover {
+  color: var(--indigo);
+}
+
+/* 首页文库目录入口行（无方框，悬停左抽朱丝） */
+.wenku-entry {
   position: relative;
-  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  /* 覆盖 .paper-card 的 0.25s：移出复位用更从容的曲线 */
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.25s ease;
+  display: block;
+  padding: 15px 0 15px 14px;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+  transition: color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 
-/* 指针在卡片内：位移要跟手，用更短的过渡 */
-[data-tilt].is-tilting {
-  transition: transform 0.08s linear,
-              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.25s ease;
-}
-
-/* 纸张纤维光泽：径向微光，位置与强度由 JS 变量驱动 */
-[data-tilt]::after {
+.wenku-entry::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: var(--sheen-opacity, 0);
-  transition: opacity 0.3s ease;
-  background: radial-gradient(
-    circle 420px at var(--sheen-x, 50%) var(--sheen-y, 50%),
-    rgb(var(--sheen-rgb) / 0.5),
-    rgb(var(--sheen-rgb) / 0) 70%
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  background-color: var(--seal);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.wenku-entry:hover::before,
+.wenku-entry:focus-visible::before {
+  transform: scaleY(1);
+}
+
+.wenku-entry:hover .wenku-entry__title {
+  color: var(--indigo);
+  transform: translateX(3px);
+}
+
+.wenku-entry__title {
+  display: inline-block;
+  transition: color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+
+/* 韵书界行（只用于诗句正文） */
+.wenku-verse {
+  font-family: var(--font-poem);
+  font-size: var(--text-lg);
+  line-height: var(--leading-read);
+  letter-spacing: 0.06em;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1.25rem * var(--leading-read) - 1px),
+    var(--rail-soft) calc(1.25rem * var(--leading-read) - 1px) calc(1.25rem * var(--leading-read))
   );
-  mix-blend-mode: soft-light;
+}
+
+/* 竖排诗笺 */
+.wenku-vertical {
+  writing-mode: vertical-rl;
+  font-family: var(--font-poem);
+  font-size: var(--text-lg);
+  line-height: var(--leading-column);
+  letter-spacing: 0.1em;
+}
+
+/* 画线入场（标题下方花青细线从左向右画出） */
+.wenku-rule-draw {
+  transform-origin: left center;
+  animation: wenku-draw-x 260ms var(--ease) both;
+}
+
+@keyframes wenku-draw-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── 诗笺微倾（[data-tilt]，仅用于诗笺卡，去高光、≤1.5deg） ── */
+[data-tilt] {
+  position: relative;
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.45s var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+[data-tilt].is-tilting {
+  transition: transform 0.08s linear, border-color var(--t-fast) var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -87,20 +225,16 @@
     transform: none;
     transition: none;
   }
-  [data-tilt]::after {
-    display: none;
+  .wenku-rule-draw {
+    animation: none;
   }
 }
 
-/* ── 水墨游丝光标画布（Task 1.2） ──
- * 静态纳入 global.css，确保 ClientRouter 换页时不被 <head> 替换抹除样式，
- * 彻底杜绝子页面上光标因缺少 position: fixed 降级为 static 产生的垂直错位。
- */
+/* ── 狼毫细丝光标画布 ── */
 #shiro-ink-cursor {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  /* 高于全部弹层（z-150）与吸顶导航（z-50） */
   z-index: 160;
 }
 
@@ -110,7 +244,7 @@
   }
 }
 
-/* ── 朱砂落印点击涟漪（Task 1.1） ── */
+/* ── 方印落纸点击涟漪（零圆角直角印框 + 篆字按压） ── */
 .shiro-ripple {
   position: fixed;
   width: 0;
@@ -121,40 +255,39 @@
 
 .shiro-ripple__ring {
   position: absolute;
-  left: -7px;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  border: 1px solid rgb(var(--color-seal-rgb) / 0.32);
-  background: radial-gradient(circle, rgb(var(--color-seal-rgb) / 0.14), rgb(var(--color-seal-rgb) / 0) 70%);
-  animation: shiro-ripple-ring 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  border: 1px solid rgb(var(--seal-rgb) / 0.36);
+  animation: shiro-square-stamp 420ms var(--ease) forwards;
 }
 
 .shiro-ripple__seal {
   position: absolute;
-  left: 7px;
-  top: 7px;
+  left: 8px;
+  top: 8px;
   padding: 2px 3px;
-  border: 1px solid rgb(var(--color-seal-rgb) / 0.28);
-  border-radius: 2px;
-  font-family: var(--font-serif, serif);
+  border: 1px solid rgb(var(--seal-rgb) / 0.34);
+  border-radius: 0;
+  font-family: var(--font-poem);
   font-size: 10px;
   line-height: 1;
-  color: rgb(var(--color-seal-rgb) / 0.5);
+  color: rgb(var(--seal-rgb) / 0.65);
   opacity: 0;
-  animation: shiro-ripple-seal 400ms ease-out forwards;
+  animation: shiro-ripple-seal 420ms ease-out forwards;
 }
 
-@keyframes shiro-ripple-ring {
-  from { transform: scale(0.35); opacity: 0.95; }
-  to   { transform: scale(4.2);  opacity: 0; }
+@keyframes shiro-square-stamp {
+  0% { transform: scale(0.78); opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
 }
 
 @keyframes shiro-ripple-seal {
-  0%   { opacity: 0;   transform: scale(0.82) rotate(-6deg); }
-  35%  { opacity: 0.9; }
-  100% { opacity: 0;   transform: scale(1.02) rotate(-2deg); }
+  0% { opacity: 0; transform: scale(1.18); }
+  30% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.96); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -163,20 +296,6 @@
   }
 }
 
-/* 朱砂印印章徽标 */
-.seal-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-seal-border);
-  background-color: var(--color-seal-soft);
-  color: var(--color-seal);
-  font-family: var(--font-serif);
-  font-weight: 600;
-  border-radius: 4px;
-}
-
-/* 隐藏滚动条（保留滚动能力）——Header 横向导航与侧栏目录使用 */
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -186,62 +305,50 @@
   display: none;
 }
 
-/* ── 文章正文排版 ──
- * 原先模板使用 typography 插件的 prose 类，但工程未安装 @tailwindcss/typography，
- * 该类从未生成（构建产物中 0 命中），正文完全裸排。
- * 这里手写等价的最小排版层，零依赖，令牌全部来自 tokens.css。
- */
+/* ── 文章正文排版（清峻文库 · 花青结构 + 朱批点睛） ── */
 .prose {
-  font-family: var(--font-serif);
-  line-height: 2;
-  letter-spacing: 0.03em;
-  color: var(--color-ink);
+  font-family: var(--font-poem);
+  font-size: var(--text-lg);
+  line-height: var(--leading-read);
+  letter-spacing: 0.04em;
+  color: var(--text);
   word-break: break-word;
 }
 
-.prose > :first-child {
-  margin-top: 0;
-}
-
-.prose > :last-child {
-  margin-bottom: 0;
-}
-
-.prose p {
-  margin: 0 0 1.15em;
-}
+.prose > :first-child { margin-top: 0; }
+.prose > :last-child { margin-bottom: 0; }
+.prose p { margin: 0 0 1.2em; }
 
 .prose a {
-  color: var(--color-seal);
+  color: var(--indigo);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--color-seal-border);
-  transition: text-decoration-color 0.2s ease;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line-strong);
+  transition: text-decoration-color var(--t-fast) var(--ease);
 }
 
 .prose a:hover {
-  text-decoration-color: var(--color-seal);
+  text-decoration-color: var(--indigo);
 }
 
 .prose h2,
 .prose h3,
 .prose h4 {
+  font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: 0.05em;
-  margin: 1.8em 0 0.8em;
+  line-height: 1.55;
+  letter-spacing: 0.06em;
+  margin: 1.9em 0 0.8em;
 }
 
 .prose h2 {
-  font-size: 1.35em;
-  padding-left: 0.6em;
-  border-left: 3px solid var(--color-seal);
+  font-size: 1.3em;
+  padding-left: 0.65em;
+  border-left: 2px solid var(--indigo);
 }
 
-.prose h3 {
-  font-size: 1.15em;
-}
+.prose h3 { font-size: 1.12em; }
 
 .prose ul,
 .prose ol {
@@ -249,24 +356,16 @@
   padding-left: 1.5em;
 }
 
-.prose ul {
-  list-style: disc;
-}
-
-.prose ol {
-  list-style: decimal;
-}
-
-.prose li {
-  margin: 0.35em 0;
-}
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li { margin: 0.35em 0; }
 
 .prose blockquote {
   margin: 1.5em 0;
-  padding: 0.4em 0 0.4em 1.1em;
-  border-left: 3px solid var(--color-seal-border);
-  background-color: var(--color-seal-soft);
-  color: var(--color-ink-muted);
+  padding: 0.45em 0 0.45em 1.1em;
+  border-left: 2px solid var(--seal);
+  background-color: var(--seal-soft);
+  color: var(--muted);
   font-style: normal;
 }
 
@@ -275,34 +374,34 @@
   max-width: 100%;
   height: auto;
   margin: 1.6em auto;
-  border-radius: 4px;
-  box-shadow: var(--shadow-paper);
+  border-radius: 0;
+  border: 1px solid var(--line);
 }
 
 .prose hr {
   margin: 2.5em 0;
   border: 0;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--line);
 }
 
 .prose code {
   font-family: var(--font-mono);
-  font-size: 0.88em;
-  padding: 0.15em 0.4em;
-  border-radius: 4px;
-  background-color: var(--color-seal-soft);
-  color: var(--color-seal);
+  font-size: 0.84em;
+  padding: 0.12em 0.38em;
+  border-radius: 0;
+  background-color: var(--indigo-soft);
+  color: var(--indigo);
 }
 
 .prose pre {
   margin: 1.5em 0;
   padding: 1em 1.2em;
   overflow-x: auto;
-  border-radius: 6px;
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface-elevated);
-  font-size: 0.875em;
-  line-height: 1.7;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  font-size: 0.82em;
+  line-height: 1.65;
 }
 
 .prose pre code {
@@ -315,27 +414,22 @@
   width: 100%;
   margin: 1.5em 0;
   border-collapse: collapse;
-  font-size: 0.95em;
+  font-size: 0.9em;
 }
 
 .prose th,
 .prose td {
   padding: 0.5em 0.75em;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--line);
   text-align: left;
 }
 
 .prose th {
-  background-color: var(--color-seal-soft);
+  background-color: var(--surface);
   font-weight: 600;
 }
 
-/* ── 站内音乐播放器的官方 iframe ──
- * 该 iframe 由 src/components/YukiPlayer.vue 挂到 <html> 下，而不是留在 <body> 内：
- * ClientRouter 换页用 body.replaceWith() 整体替换 <body>，被搬运的 iframe 会重载
- * （实测搬运前后 contentWindow 不是同一对象），音乐必然中断。挂在 <html> 下可绕开。
- * 这里的规则只是兜底，真实几何由脚本写 inline style —— 换页时 <head> 也会被整体
- * 替换，只靠样式表会让 iframe 在换页瞬间丢掉定位（同 AGENTS.md 坑点八）。 */
+/* ── 站内音乐播放器 iframe 兜底 ── */
 #yuki-player-frame {
   position: fixed;
   z-index: 40;

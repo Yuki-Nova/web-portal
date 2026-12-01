@@ -8,41 +8,46 @@
         'gutter-active': li === activeLine,
         'gutter-error': lineError(li)
       }"
+      @click="$emit('select-line', li)"
     >
-      <span class="gutter-num">{{ li + 1 }}</span>
-      <span v-if="lineError(li)" class="err-dot"></span>
+      <span class="gutter-num tabular">{{ li + 1 }}</span>
+      <span v-if="lineError(li)" class="err-dot" aria-label="本行存在格律或押韵问题"></span>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed } from 'vue';
 
 const props = defineProps({
   lines: { type: Array, default: () => [''] },
   errors: { type: Array, default: () => [] },
   activeLine: { type: Number, default: 0 },
-  pattern: { type: Object, default: null }
-})
+  pattern: { type: Object, default: null },
+});
+
+defineEmits(['select-line']);
 
 const errorByLine = computed(() => {
-  const map = {}
-  props.errors.forEach(err => {
-    if (err.type === 'tone') map[err.line] = true
-    else if (!(err.line in map)) map[err.line] = false
-  })
-  return map
-})
+  const map = {};
+  props.errors.forEach((err) => {
+    if (err.type === 'tone' || err.type === 'rhyme') map[err.line] = true;
+    else if (!(err.line in map)) map[err.line] = false;
+  });
+  return map;
+});
 
-function lineError(li) { return errorByLine.value[li] || false }
+function lineError(li) {
+  return errorByLine.value[li] || false;
+}
 </script>
 
 <style scoped>
 .editor-gutter {
   width: 44px;
   min-width: 44px;
-  background: var(--paper-warm);
-  border-right: 1px solid var(--border-light);
+  background: var(--bg);
+  border-right: 1px solid var(--line);
   padding: 10px 0;
   user-select: none;
   overflow: hidden;
@@ -54,30 +59,27 @@ function lineError(li) { return errorByLine.value[li] || false }
   justify-content: center;
   height: 44px;
   position: relative;
-  transition: background 0.12s;
+  transition: background-color 120ms ease;
   cursor: pointer;
 }
 
 .gutter-num {
   font-size: 11px;
-  color: var(--ink-muted);
-  font-family: 'SF Mono', 'Consolas', 'Courier New', monospace;
+  color: var(--muted);
   pointer-events: none;
-  transition: color 0.15s;
 }
 
-/* 当前行 */
 .gutter-active {
-  background: var(--accent-soft);
+  background: var(--indigo-soft);
 }
+
 .gutter-active .gutter-num {
-  color: var(--accent);
+  color: var(--indigo);
   font-weight: 700;
 }
 
-/* 错误标记(右侧) */
 .gutter-error {
-  background: rgba(192, 74, 58, 0.05);
+  background: var(--seal-soft);
 }
 
 .err-dot {
@@ -87,15 +89,26 @@ function lineError(li) { return errorByLine.value[li] || false }
   transform: translateY(-50%);
   width: 5px;
   height: 5px;
-  border-radius: 50%;
-  background: var(--danger);
+  border-radius: 0;
+  background: var(--seal);
 }
 
-/* ── 移动端适配 ── */
 @media (max-width: 640px) {
-  .editor-gutter { width: 30px; min-width: 30px; }
-  .gutter-line { height: 30px; }
-  .gutter-num { font-size: 10px; }
-  .err-dot { width: 4px; height: 4px; right: 3px; }
+  .editor-gutter {
+    width: 30px;
+    min-width: 30px;
+    padding: 8px 0;
+  }
+  .gutter-line {
+    height: 30px;
+  }
+  .gutter-num {
+    font-size: 10px;
+  }
+  .err-dot {
+    width: 4px;
+    height: 4px;
+    right: 3px;
+  }
 }
 </style>

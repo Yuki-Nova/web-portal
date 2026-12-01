@@ -1,21 +1,24 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 px-4"
+    class="fixed inset-0 z-[50] bg-black/55 flex items-start justify-center pt-16 sm:pt-24 px-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="全文搜索"
     @click.self="closeModal"
   >
-    <div class="paper-card w-full max-w-xl bg-surface border border-border-paper shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
-      <!-- Search Input Box -->
-      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-border-paper bg-canvas/40">
-        <svg class="w-4 h-4 text-seal flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    <div class="w-full max-w-xl bg-[var(--surface)] border border-[var(--line-strong)] overflow-hidden flex flex-col max-h-[75vh]">
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-[var(--line)] bg-[var(--bg)]">
+        <svg class="w-[18px] h-[18px] text-[var(--indigo)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path stroke-linecap="square" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
         <input
           ref="inputRef"
           type="text"
           v-model="query"
-          placeholder="搜索篇名或字句"
-          class="w-full bg-transparent text-sm font-serif text-ink placeholder-ink-muted/50 focus:outline-none"
+          placeholder="检索篇名、词牌或诗句…"
+          aria-label="搜索篇名或字句"
+          class="w-full bg-transparent text-sm font-serif text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:shadow-none"
           @keydown.esc="closeModal"
           @keydown.down.prevent="selectNext"
           @keydown.up.prevent="selectPrev"
@@ -23,60 +26,60 @@
         />
         <button
           v-if="query"
+          type="button"
           @click="query = ''"
-          class="text-xs text-ink-muted hover:text-ink px-1.5"
+          aria-label="清空关键词"
+          class="text-xs text-[var(--muted)] hover:text-[var(--text)] px-2 py-1"
         >
-          ✕
+          清空
         </button>
-        <kbd class="font-mono text-[10px] text-ink-muted px-1.5 py-0.5 rounded border border-border-paper">ESC</kbd>
+        <kbd class="tabular text-[10px] text-[var(--muted)] px-1.5 py-0.5 border border-[var(--line)]">ESC</kbd>
       </div>
 
-      <!-- Search Results List -->
-      <div class="overflow-y-auto flex-1 divide-y divide-border-paper p-2">
-        <div v-if="indexLoading" class="py-8 text-center text-xs font-serif text-ink-muted">
-          正在装载检索索引...
+      <div class="overflow-y-auto flex-1 divide-y divide-[var(--line)] p-2">
+        <div v-if="indexLoading" class="py-10 text-center text-xs font-serif text-[var(--muted)]">
+          正在装载检索索引…
         </div>
 
-        <div v-else-if="indexError" class="py-8 text-center text-xs font-serif text-red-700 dark:text-red-400">
+        <div v-else-if="indexError" class="py-10 text-center text-xs font-serif text-[var(--seal-text)]">
           检索索引加载失败：{{ indexError }}
         </div>
 
-        <div v-else-if="query.trim() === ''" class="py-8 text-center text-xs font-serif text-ink-muted">
-          输入关键词检索
+        <div v-else-if="query.trim() === ''" class="py-10 text-center text-xs font-serif text-[var(--muted)]">
+          输入关键词检索篇目与诗句
         </div>
 
-        <div v-else-if="filteredResults.length === 0" class="py-8 text-center text-xs font-serif text-ink-muted">
-          没有找到「{{ query }}」
+        <div v-else-if="filteredResults.length === 0" class="py-10 text-center text-xs font-serif text-[var(--muted)]">
+          未见「{{ query }}」相关篇目
         </div>
 
-        <div
+        <button
           v-for="(item, idx) in filteredResults"
           :key="item.slug"
+          type="button"
           @click="goToPost(item.slug)"
-          class="p-3 rounded-md cursor-pointer transition-colors"
-          :class="selectedIndex === idx ? 'bg-seal/10 text-seal' : 'hover:bg-black/5 dark:hover:bg-white/5'"
+          class="w-full text-left p-3 cursor-pointer transition-colors block border-l-2"
+          :class="selectedIndex === idx ? 'bg-[var(--indigo-soft)] border-[var(--indigo)]' : 'border-transparent hover:bg-[var(--indigo-soft)]'"
         >
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="font-serif font-semibold text-sm text-ink truncate">
+            <span class="font-serif font-semibold text-sm text-[var(--text)] truncate">
               {{ item.title }}
             </span>
-            <div class="flex items-center gap-1.5 flex-shrink-0 text-[10px] font-mono text-ink-muted">
-              <span v-for="t in item.tags?.slice(0, 1)" :key="t" class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/5 font-serif text-seal">
+            <div class="flex items-center gap-2 flex-shrink-0 text-[11px] tabular text-[var(--muted)]">
+              <span v-for="t in item.tags?.slice(0, 1)" :key="t" class="font-serif text-[var(--indigo)]">
                 {{ t }}
               </span>
               <span>{{ item.date }}</span>
             </div>
           </div>
 
-          <!-- Matched Text Snippet -->
-          <p class="text-xs font-serif text-ink-muted line-clamp-2 leading-relaxed" v-html="highlight(item.snippet, query)"></p>
-        </div>
+          <p class="text-xs font-poem text-[var(--muted)] line-clamp-2 leading-relaxed m-0" v-html="highlight(item.snippet, query)"></p>
+        </button>
       </div>
 
-      <!-- Footer Status -->
-      <div class="px-4 py-2 border-t border-border-paper bg-canvas/30 flex items-center justify-between text-[11px] font-serif text-ink-muted">
-        <span>{{ filteredResults.length }} 条结果</span>
-        <span class="font-mono">↑↓ 选择 · Enter 打开</span>
+      <div class="px-4 py-2 border-t border-[var(--line)] bg-[var(--bg)] flex items-center justify-between text-[11px] text-[var(--muted)]">
+        <span class="tabular">{{ filteredResults.length }} 条结果</span>
+        <span class="tabular">↑↓ 选择 · Enter 打开</span>
       </div>
     </div>
   </div>
@@ -85,23 +88,14 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 
-/**
- * 全文搜索弹窗。
- *
- * 两条约束（都踩过坑，别改回去）：
- *  1. 本组件挂在 BaseLayout 的 body 末尾，**不要**用 Vue 的 <Teleport to="body">——
- *     它在 Astro 岛内会在 hydration 时把整个 <header> 从 DOM 中移除（见 AGENTS.md 坑点一）。
- *  2. 检索索引**不要**再当作 props 从布局内联进来（那会让每页 HTML 多背 20+KB），
- *     改为打开弹窗时按需 fetch /search-index.json，并在会话内缓存。
- */
 const INDEX_URL = '/search-index.json';
 
 const isOpen = ref(false);
 const query = ref('');
 const selectedIndex = ref(0);
 const inputRef = ref(null);
+let lastFocused = null;
 
-// 检索索引（按需加载，模块级缓存跨开合复用）
 const indexData = ref([]);
 const indexLoading = ref(false);
 const indexError = ref(null);
@@ -125,6 +119,7 @@ async function ensureIndex() {
 }
 
 const openModal = () => {
+  lastFocused = document.activeElement;
   isOpen.value = true;
   query.value = '';
   selectedIndex.value = 0;
@@ -136,6 +131,10 @@ const openModal = () => {
 
 const closeModal = () => {
   isOpen.value = false;
+  if (lastFocused && typeof lastFocused.focus === 'function') {
+    lastFocused.focus();
+    lastFocused = null;
+  }
 };
 
 const filteredResults = computed(() => {
@@ -173,26 +172,28 @@ const filteredResults = computed(() => {
     .slice(0, 15);
 });
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 const highlight = (text, q) => {
-  if (!text || !q) return text || '';
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<span class="text-seal font-semibold underline">$1</span>');
+  const safeText = escapeHtml(text || '');
+  if (!safeText || !q) return safeText;
+  const escaped = escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return safeText.replace(new RegExp(`(${escaped})`, 'gi'), '<span class="text-[var(--seal-text)] font-semibold underline">$1</span>');
 };
 
 const selectNext = () => {
-  if (selectedIndex.value < filteredResults.value.length - 1) {
-    selectedIndex.value++;
-  } else {
-    selectedIndex.value = 0;
-  }
+  if (!filteredResults.value.length) return;
+  selectedIndex.value = (selectedIndex.value + 1) % filteredResults.value.length;
 };
 
 const selectPrev = () => {
-  if (selectedIndex.value > 0) {
-    selectedIndex.value--;
-  } else {
-    selectedIndex.value = filteredResults.value.length - 1;
-  }
+  if (!filteredResults.value.length) return;
+  selectedIndex.value = (selectedIndex.value - 1 + filteredResults.value.length) % filteredResults.value.length;
 };
 
 const selectCurrent = () => {
@@ -204,11 +205,7 @@ const selectCurrent = () => {
 
 const goToPost = async (slug) => {
   const url = `/posts/${encodeURIComponent(slug)}`;
-  closeModal();
-  // 走 Astro 客户端路由（ClientRouter），避免整页硬刷新打断全站 View Transitions。
-  // `astro:transitions/client` 是**仅客户端**的虚拟模块，故用动态 import：
-  // 静态 import 会被 SSR 阶段解析，而本组件在构建期会被服务端渲染一次。
-  // 动态取用失败（例如 ClientRouter 未加载）时退回整页跳转，保证搜索功能永远可用。
+  isOpen.value = false;
   try {
     const { navigate } = await import('astro:transitions/client');
     await navigate(url);
@@ -218,19 +215,18 @@ const goToPost = async (slug) => {
   }
 };
 
-// Header 的搜索按钮派发的打开请求
 const handleOpenRequest = () => {
   if (!isOpen.value) openModal();
 };
 
 const handleGlobalKey = (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
-    if (isOpen.value) {
-      closeModal();
-    } else {
-      openModal();
-    }
+    if (isOpen.value) closeModal();
+    else openModal();
+  } else if (e.key === 'Escape' && isOpen.value) {
+    e.preventDefault();
+    closeModal();
   }
 };
 

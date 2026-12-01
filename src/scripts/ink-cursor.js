@@ -23,17 +23,17 @@ import {
 
 const STYLE_ID = 'shiro-ink-cursor-style';
 const CANVAS_ID = 'shiro-ink-cursor';
-/** 游丝节数（需求区间 15~20） */
-const TRAIL_MAX = 18;
+/** 游丝节数（狼毫细锋，收短更清峻） */
+const TRAIL_MAX = 13;
 /** 单节游丝的存活时长（ms）——按时间衰减，与刷新率无关 */
-const TRAIL_LIFE_MS = 420;
+const TRAIL_LIFE_MS = 320;
 /** 追加轨迹点的最小位移（px），避免静止时把点堆在原地 */
 const TRAIL_MIN_STEP = 1.2;
 /** 墨点跟随插值系数（按 60fps 标定，实际按帧间隔换算）：越大越跟手 */
-const HEAD_SMOOTHING = 0.4;
+const HEAD_SMOOTHING = 0.44;
 /** 60fps 的基准帧间隔（ms） */
 const BASE_FRAME_MS = 1000 / 60;
-/** 悬停可交互元素时的朱砂方印边长（过大反而显得像页面上的红框） */
+/** 悬停可交互元素时的朱砂方印边长 */
 const SEAL_SIZE = 14;
 /** 判定「可交互」的命中范围 */
 const HOVER_SELECTOR = [
@@ -46,7 +46,11 @@ const HOVER_SELECTOR = [
   'textarea',
   'select',
   '.paper-card',
+  '.wenku-entry',
+  '[data-tilt]',
 ].join(', ');
+/** 阅读正文区：在文字区内自动收淡游丝，不干扰专注阅读 */
+const READING_SELECTOR = '.prose, .wenku-verse, textarea';
 
 const CSS = `
 #${CANVAS_ID} {
@@ -72,6 +76,8 @@ const state = {
   seen: false,
   /** 是否悬停在可交互元素上 */
   hovering: false,
+  /** 是否位于阅读/输入正文区内（收淡游丝防打扰） */
+  reading: false,
   /** 游丝点：{ x, y, a }，a 为剩余透明度 */
   trail: [],
   /** 最近一次追加轨迹点的位置（与 trail 是否被清空无关，防止空数组时每帧补推） */
@@ -135,11 +141,13 @@ function onPointerMove(event) {
 
   const target = event.target;
   state.hovering = target instanceof Element ? Boolean(target.closest(HOVER_SELECTOR)) : false;
+  state.reading = target instanceof Element ? Boolean(target.closest(READING_SELECTOR)) : false;
 }
 
 function onPointerGone() {
   state.seen = false;
   state.hovering = false;
+  state.reading = false;
 }
 
 function onResize() {
@@ -187,8 +195,9 @@ function step(now) {
     if (state.trail[i].a <= 0.02) state.trail.splice(i, 1);
   }
 
-  // 游丝：越靠近笔尖越粗越浓
+  // 游丝：越靠近笔尖越粗越浓，阅读区内自动收淡
   const total = state.trail.length;
+  const readingFade = state.reading ? 0.25 : 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -197,9 +206,9 @@ function step(now) {
     const cur = state.trail[i];
     const t = i / total;
 
-    ctx.globalAlpha = Math.max(0, cur.a * t * 0.5);
+    ctx.globalAlpha = Math.max(0, cur.a * t * 0.42 * readingFade);
     ctx.strokeStyle = colors.ink;
-    ctx.lineWidth = 0.6 + 3.4 * t;
+    ctx.lineWidth = 0.45 + 1.85 * t;
     ctx.beginPath();
     ctx.moveTo(prev.x, prev.y);
     ctx.lineTo(cur.x, cur.y);
@@ -209,24 +218,20 @@ function step(now) {
   // 笔尖形态
   if (state.seen) {
     if (state.hovering) {
-      // 悬停可交互元素：朱砂方印轮廓（克制版，只作光标形态提示）
+      // 悬停可交互元素：零圆角朱砂方印轮廓
       const half = SEAL_SIZE / 2;
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.62;
       ctx.strokeStyle = colors.seal;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(state.headX - half, state.headY - half, SEAL_SIZE, SEAL_SIZE, 3);
-      } else {
-        ctx.rect(state.headX - half, state.headY - half, SEAL_SIZE, SEAL_SIZE);
-      }
+      ctx.rect(state.headX - half, state.headY - half, SEAL_SIZE, SEAL_SIZE);
       ctx.stroke();
     } else {
       // 常规：小墨点
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.68 * readingFade;
       ctx.fillStyle = colors.ink;
       ctx.beginPath();
-      ctx.arc(state.headX, state.headY, 1.6, 0, Math.PI * 2);
+      ctx.arc(state.headX, state.headY, 1.4, 0, Math.PI * 2);
       ctx.fill();
     }
   }

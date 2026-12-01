@@ -33,7 +33,7 @@ const SKIP_SELECTOR = [
 /** 连点节流窗口 */
 const THROTTLE_MS = 120;
 /** 单枚涟漪存活时长（含动画） */
-const LIFE_MS = 400;
+const LIFE_MS = 420;
 
 const CSS = `
 .shiro-ripple {
@@ -41,42 +41,41 @@ const CSS = `
   width: 0;
   height: 0;
   pointer-events: none;
-  /* 低于吸顶导航（z-50）与各类弹层（z-100+），不会盖住任何交互面 */
+  /* 低于吸顶导航与各类弹层，不会盖住任何交互面 */
   z-index: 45;
 }
 .shiro-ripple__ring {
   position: absolute;
-  left: -7px;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  border: 1px solid rgb(var(--color-seal-rgb) / 0.32);
-  background: radial-gradient(circle, rgb(var(--color-seal-rgb) / 0.14), rgb(var(--color-seal-rgb) / 0) 70%);
-  animation: shiro-ripple-ring ${LIFE_MS}ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  border: 1px solid rgb(var(--color-seal-rgb) / 0.36);
+  animation: shiro-square-stamp ${LIFE_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 .shiro-ripple__seal {
   position: absolute;
-  left: 7px;
-  top: 7px;
+  left: 8px;
+  top: 8px;
   padding: 2px 3px;
-  border: 1px solid rgb(var(--color-seal-rgb) / 0.28);
-  border-radius: 2px;
-  font-family: var(--font-serif, serif);
+  border: 1px solid rgb(var(--color-seal-rgb) / 0.34);
+  border-radius: 0;
+  font-family: var(--font-poem, serif);
   font-size: 10px;
   line-height: 1;
-  color: rgb(var(--color-seal-rgb) / 0.5);
+  color: rgb(var(--color-seal-rgb) / 0.65);
   opacity: 0;
   animation: shiro-ripple-seal ${LIFE_MS}ms ease-out forwards;
 }
-@keyframes shiro-ripple-ring {
-  from { transform: scale(0.35); opacity: 0.95; }
-  to   { transform: scale(4.2);  opacity: 0; }
+@keyframes shiro-square-stamp {
+  0%   { transform: scale(0.78); opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
 }
 @keyframes shiro-ripple-seal {
-  0%   { opacity: 0;   transform: scale(0.82) rotate(-6deg); }
-  35%  { opacity: 0.9; }
-  100% { opacity: 0;   transform: scale(1.02) rotate(-2deg); }
+  0%   { opacity: 0;    transform: scale(1.18); }
+  30%  { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0;    transform: scale(0.96); }
 }
 /* 系统要求减弱动效时彻底隐藏（JS 侧已不注册，这里再兜一层） */
 @media (prefers-reduced-motion: reduce) {

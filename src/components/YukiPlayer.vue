@@ -24,7 +24,7 @@
   <section
     v-if="open"
     ref="panelRef"
-    class="paper-card yuki-player__panel"
+    class="yuki-player__panel"
     role="dialog"
     aria-modal="false"
     aria-label="站内音乐播放器"
@@ -328,23 +328,22 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* ── 折叠态触发钮：与阅读印章同款宣纸印章 ── */
+/* ── 折叠态触发钮：零圆角清峻印章 ── */
 .yuki-player__trigger {
   position: fixed;
   left: 1.25rem;
   bottom: 1.5rem;
-  z-index: 40;
+  z-index: 30;
   width: 44px;
   height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-seal-border);
-  border-radius: 6px;
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background-color: var(--surface);
   cursor: pointer;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--t-fast) var(--ease);
 }
 
 @media (min-width: 640px) {
@@ -355,15 +354,9 @@ onBeforeUnmount(() => {
 }
 
 .yuki-player__trigger:hover {
-  border-color: var(--color-seal);
+  border-color: var(--indigo);
 }
 
-.yuki-player__trigger:focus-visible {
-  outline: 1px solid var(--color-seal);
-  outline-offset: 2px;
-}
-
-/* 正在播放：钮右上角一枚朱砂小点 */
 .yuki-player__trigger.is-playing::after {
   content: '';
   position: absolute;
@@ -371,17 +364,21 @@ onBeforeUnmount(() => {
   right: 5px;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background-color: var(--color-seal);
+  border-radius: 0;
+  background-color: var(--seal);
 }
 
 .yuki-player__glyph {
-  font-family: var(--font-serif);
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 18px;
   line-height: 1;
   font-weight: 600;
-  color: var(--color-seal);
+  color: var(--indigo);
   user-select: none;
+}
+
+.yuki-player__trigger.is-playing .yuki-player__glyph {
+  color: var(--seal-text);
 }
 
 /* ── 展开态面板 ── */
@@ -389,14 +386,15 @@ onBeforeUnmount(() => {
   position: fixed;
   left: 1.25rem;
   bottom: 5.25rem;
-  z-index: 40;
+  z-index: 30;
   width: min(320px, calc(100vw - 2.5rem));
-  /* 矮视口（如手机横屏）下不能让面板顶出屏幕 */
   max-height: calc(100vh - 7rem);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* 只做透明度过渡：位移/缩放会改变占位区 rect，导致 iframe 对不齐 */
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background-color: var(--surface);
   animation: yuki-player-fade 0.18s ease;
 }
 
@@ -418,16 +416,16 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.45rem;
   padding: 0.55rem 0.6rem 0.55rem 0.7rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .yuki-player__dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background-color: var(--color-seal);
+  border-radius: 0;
+  background-color: var(--seal);
   flex: none;
 }
 
@@ -437,35 +435,35 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
 }
 
 .yuki-player__act {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--muted);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
 }
 
 .yuki-player__act:hover {
-  background-color: var(--color-seal-soft);
-  color: var(--color-seal);
+  background-color: var(--indigo-soft);
+  color: var(--indigo);
 }
 
 .yuki-player__state {
   margin: 0;
   padding: 1rem 0.7rem;
   font-size: 12.5px;
-  color: var(--color-ink-muted);
+  color: var(--muted);
   text-align: center;
 }
 
@@ -473,8 +471,6 @@ onBeforeUnmount(() => {
   list-style: none;
   margin: 0;
   padding: 0.2rem 0;
-  /* flex:1 + min-height:0 让列表在面板被 max-height 限制时优先收缩，
-     而不是把底部的播放条与提示挤出可视区 */
   flex: 1 1 auto;
   min-height: 0;
   max-height: min(46vh, 300px);
@@ -487,45 +483,42 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.34rem 0.7rem;
+  padding: 0.36rem 0.7rem;
   border: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
-  color: var(--color-ink-muted);
+  text-decoration: none;
+  color: inherit;
 }
 
 .yuki-player__track:hover {
-  background-color: var(--color-seal-soft);
-}
-
-.yuki-player__track {
-  text-decoration: none;
-  color: inherit;
+  background-color: var(--indigo-soft);
 }
 
 .yuki-player__ext {
   flex: none;
   font-size: 10px;
-  color: var(--color-seal);
+  color: var(--indigo);
 }
 
 .yuki-player__track.is-current {
-  color: var(--color-seal);
-  background-color: var(--color-seal-soft);
+  color: var(--indigo);
+  background-color: var(--indigo-soft);
 }
 
 .yuki-player__track.is-current .yuki-player__name {
-  color: var(--color-seal);
+  color: var(--indigo);
+  font-weight: 600;
 }
 
 .yuki-player__idx {
   flex: none;
-  width: 1.6em;
+  width: 1.8em;
   text-align: right;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--color-ink-faint);
+  color: var(--muted);
 }
 
 .yuki-player__meta {
@@ -538,7 +531,7 @@ onBeforeUnmount(() => {
 
 .yuki-player__name {
   font-size: 12.5px;
-  color: var(--color-ink);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -546,7 +539,7 @@ onBeforeUnmount(() => {
 
 .yuki-player__artist {
   font-size: 11px;
-  color: var(--color-ink-faint);
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -555,24 +548,21 @@ onBeforeUnmount(() => {
 .yuki-player__dur {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--color-ink-faint);
+  font-size: 11px;
+  color: var(--muted);
 }
 
-/* VIP 曲目（网易云 fee=1）：未登录访客播不了。只做标记、不做过滤 ——
-   同一浏览器里登录过网易云的访客（含会员）能正常播放，灰掉反而误导。 */
 .yuki-player__vip {
   flex: none;
   padding: 0 3px;
-  border: 1px solid var(--color-seal-border);
-  border-radius: 3px;
+  border: 1px solid var(--seal-border);
+  border-radius: 0;
   font-family: var(--font-mono);
   font-size: 9px;
   line-height: 1.5;
-  color: var(--color-seal);
+  color: var(--seal-text);
 }
 
-/* iframe 占位区：真实播放器 fixed 覆盖其上 */
 .yuki-player__slot {
   position: relative;
   height: 66px;
@@ -580,32 +570,27 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  border-top: 1px solid var(--line);
+  background-color: var(--surface);
 }
 
 .yuki-player__hint {
   font-size: 12px;
-  color: var(--color-ink-faint);
+  color: var(--muted);
 }
 
 .yuki-player__tip {
   flex: none;
   margin: 0;
-  padding: 0.4rem 0.7rem 0.5rem;
+  padding: 0.45rem 0.7rem 0.5rem;
   font-size: 11px;
-  line-height: 1.4;
-  color: var(--color-ink-faint);
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.yuki-player__tip code {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+  border-top: 1px solid var(--rail-soft);
 }
 
 .yuki-player__tip a {
-  color: var(--color-seal);
+  color: var(--indigo);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -613,12 +598,12 @@ onBeforeUnmount(() => {
 .yuki-player__notice {
   flex: none;
   margin: 0;
-  padding: 0.4rem 0.7rem;
+  padding: 0.45rem 0.7rem;
   font-size: 11px;
   line-height: 1.45;
-  color: var(--color-seal);
-  background-color: var(--color-seal-soft);
-  border-top: 1px solid var(--color-border-subtle);
+  color: var(--seal-text);
+  background-color: var(--seal-soft);
+  border-top: 1px solid var(--rail-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

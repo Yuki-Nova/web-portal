@@ -1,31 +1,34 @@
 <template>
   <div class="pattern-selector" ref="rootEl">
-    <div class="search-wrapper" @click="open = true">
+    <div class="search-wrapper">
       <input
         ref="inputEl"
         v-model="query"
         class="search-input"
-        :placeholder="currentName || '搜索格律模板...'"
+        :placeholder="currentName || '搜索词牌或诗律模板…'"
+        aria-label="搜索并选择词牌或格律"
         @focus="open = true"
+        @click="open = true"
         @keydown.down.prevent="moveDown"
         @keydown.up.prevent="moveUp"
         @keydown.enter.prevent="selectHighlighted"
         @keydown.escape="open = false"
       />
-      <span class="search-icon">&#x25BE;</span>
+      <span class="search-icon" aria-hidden="true">▾</span>
     </div>
 
-    <div v-if="current" class="current-badge">
-      <span class="badge-type">{{ current.type }}</span>
-      <span v-if="current.charCount" class="badge-count">{{ current.charCount }} 字</span>
+    <div v-if="current" class="current-meta">
+      <span class="meta-type">{{ current.type }}</span>
+      <span v-if="current.charCount" class="meta-count tabular">{{ current.charCount }} 字</span>
     </div>
 
-    <!-- 下拉 -->
-    <div v-if="open" class="dropdown">
-      <div v-if="filtered.length === 0" class="dropdown-empty">无匹配</div>
+    <div v-if="open" class="dropdown" role="listbox" aria-label="格律列表">
+      <div v-if="filtered.length === 0" class="dropdown-empty">无匹配词牌</div>
       <div
         v-for="(item, idx) in filtered"
         :key="item.id"
+        role="option"
+        :aria-selected="item.id === selectedId"
         class="dropdown-item"
         :class="{ active: item.id === selectedId, hl: idx === highlightIdx }"
         @click="selectItem(item)"
@@ -33,7 +36,7 @@
       >
         <span class="item-name">{{ item.label }}</span>
         <span class="item-tag">{{ item.type }}</span>
-        <span v-if="item.charCount" class="item-count">{{ item.charCount }}字</span>
+        <span v-if="item.charCount" class="item-count tabular">{{ item.charCount }} 字</span>
       </div>
     </div>
 
@@ -42,64 +45,72 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 
 const props = defineProps({
   grouped: { type: Object, required: true },
   current: { type: Object, default: null },
-  selectedId: { type: String, default: '' }
-})
+  selectedId: { type: String, default: '' },
+});
 
-const emit = defineEmits(['select'])
-const query = ref('')
-const open = ref(false)
-const highlightIdx = ref(0)
-const rootEl = ref(null)
-const inputEl = ref(null)
+const emit = defineEmits(['select']);
+const query = ref('');
+const open = ref(false);
+const highlightIdx = ref(0);
+const rootEl = ref(null);
+const inputEl = ref(null);
 
 const allPatterns = computed(() => {
-  const list = []
+  const list = [];
   for (const [, patterns] of Object.entries(props.grouped)) {
-    for (const p of patterns) list.push(p)
+    for (const p of patterns) list.push(p);
   }
-  return list
-})
+  return list;
+});
 
-const currentName = computed(() => props.current?.label || '')
+const currentName = computed(() => props.current?.label || '');
 
 const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return allPatterns.value
-  return allPatterns.value.filter(p =>
-    p.label.toLowerCase().includes(q)
-    || (p.id && p.id.toLowerCase().includes(q))
-    || (p.alias && p.alias.some(a => a.toLowerCase().includes(q)))
-    || (p.type && p.type.toLowerCase().includes(q))
-    || (p.notes && p.notes.toLowerCase().includes(q))
-  )
-})
+  const q = query.value.trim().toLowerCase();
+  if (!q) return allPatterns.value;
+  return allPatterns.value.filter(
+    (p) =>
+      p.label.toLowerCase().includes(q) ||
+      (p.id && p.id.toLowerCase().includes(q)) ||
+      (p.alias && p.alias.some((a) => a.toLowerCase().includes(q))) ||
+      (p.type && p.type.toLowerCase().includes(q)) ||
+      (p.notes && p.notes.toLowerCase().includes(q))
+  );
+});
 
-function moveDown() { highlightIdx.value = Math.min(highlightIdx.value + 1, filtered.value.length - 1) }
-function moveUp() { highlightIdx.value = Math.max(highlightIdx.value - 1, 0) }
+function moveDown() {
+  if (!open.value) open.value = true;
+  highlightIdx.value = Math.min(highlightIdx.value + 1, filtered.value.length - 1);
+}
+function moveUp() {
+  highlightIdx.value = Math.max(highlightIdx.value - 1, 0);
+}
 function selectHighlighted() {
-  const item = filtered.value[highlightIdx.value]
-  if (item) selectItem(item)
+  const item = filtered.value[highlightIdx.value];
+  if (item) selectItem(item);
 }
 
 function selectItem(item) {
-  emit('select', item.id)
-  query.value = ''
-  open.value = false
-  highlightIdx.value = 0
+  emit('select', item.id);
+  query.value = '';
+  open.value = false;
+  highlightIdx.value = 0;
 }
 
-watch(open, (val) => { if (val) highlightIdx.value = 0 })
+watch(open, (val) => {
+  if (val) highlightIdx.value = 0;
+});
 
 function onClickOutside(e) {
-  if (rootEl.value && !rootEl.value.contains(e.target)) open.value = false
+  if (rootEl.value && !rootEl.value.contains(e.target)) open.value = false;
 }
-onMounted(() => document.addEventListener('click', onClickOutside))
-onUnmounted(() => document.removeEventListener('click', onClickOutside))
+onMounted(() => document.addEventListener('click', onClickOutside));
+onUnmounted(() => document.removeEventListener('click', onClickOutside));
 </script>
 
 <style scoped>
@@ -108,9 +119,8 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside))
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
   position: relative;
-  z-index: 10;
+  z-index: 15;
 }
 
 .search-wrapper {
@@ -123,67 +133,67 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside))
   width: 280px;
   padding: 7px 30px 7px 12px;
   font-size: 14px;
-  font-family: inherit;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--paper-card);
-  color: var(--ink);
+  font-family: var(--font-display);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
   outline: none;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color var(--t-fast) var(--ease);
 }
-.search-input:focus { border-color: var(--accent); }
-.search-input::placeholder { color: var(--ink-muted); }
+
+.search-input:focus {
+  border-color: var(--indigo);
+}
+
+.search-input::placeholder {
+  color: var(--text);
+}
 
 .search-icon {
   position: absolute;
   right: 10px;
-  font-size: 14px;
-  color: var(--ink-muted);
+  font-size: 12px;
+  color: var(--muted);
   pointer-events: none;
 }
 
-.current-badge {
+.current-meta {
   display: flex;
-  gap: 6px;
-  align-items: center;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
 }
 
-.badge-type {
-  font-size: 11px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 2px 8px;
-  border-radius: 8px;
-  font-weight: 600;
+.meta-type {
+  color: var(--indigo);
+  font-family: var(--font-display);
 }
 
-.badge-count {
-  font-size: 11px;
-  color: var(--ink-muted);
+.meta-count {
+  color: var(--muted);
 }
 
-/* 下拉 */
 .dropdown {
   position: absolute;
   top: 100%;
   left: 0;
-  width: 400px;
-  max-width: calc(100vw - 40px);
+  width: 380px;
+  max-width: calc(100vw - 32px);
   max-height: 340px;
   overflow-y: auto;
-  background: var(--paper-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 8px 30px rgba(0,0,0,0.08);
-  z-index: 20;
-  margin-top: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  z-index: 25;
+  margin-top: 2px;
 }
 
 .dropdown-empty {
-  padding: 24px;
+  padding: 20px;
   text-align: center;
-  color: var(--ink-muted);
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -191,35 +201,54 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside))
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
+  padding: 8px 14px;
   cursor: pointer;
-  font-size: 14px;
-  transition: background 0.06s;
+  font-size: 13.5px;
+  font-family: var(--font-display);
+  border-left: 2px solid transparent;
+  transition: background-color 80ms ease;
 }
-.dropdown-item:hover, .dropdown-item.hl {
-  background: var(--paper-warm);
+
+.dropdown-item:hover,
+.dropdown-item.hl {
+  background: var(--indigo-soft);
 }
+
 .dropdown-item.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--indigo-soft);
+  border-left-color: var(--indigo);
+  color: var(--indigo);
   font-weight: 600;
 }
 
-.item-name { flex: 1; }
-.item-tag {
-  font-size: 10px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 1px 7px;
-  border-radius: 8px;
+.item-name {
+  flex: 1;
 }
-.item-count { font-size: 11px; color: var(--ink-muted); }
 
-.dropdown-mask { position: fixed; inset: 0; z-index: 15; }
+.item-tag {
+  font-size: 11px;
+  color: var(--indigo);
+}
 
-/* ── 移动端适配 ── */
+.item-count {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dropdown-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
 @media (max-width: 640px) {
-  .search-input { width: 100%; min-width: 0; }
-  .dropdown { width: min(400px, calc(100vw - 28px)); }
+  .search-wrapper,
+  .search-input {
+    width: 100%;
+    min-width: 0;
+  }
+  .dropdown {
+    width: 100%;
+  }
 }
 </style>

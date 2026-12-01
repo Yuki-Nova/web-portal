@@ -47,18 +47,16 @@ const pointer = { x: -999, y: -999, vx: 0, vy: 0, has: false, lastX: 0, lastY: 0
 /** 浏览器实测断言用的调试引用（对象引用保持不变，只更新字段） */
 const debug = { active: false, count: 0, mode: 'light', sampleX: 0, sampleY: 0 };
 
-/** 主题自适应取色：白昼为暖雪白（叠一道极淡墨边，否则在宣纸上看不见），夜间为月白。 */
+/** 主题自适应取色：昼间为冷雪白叠极淡花青描边，夜间为松烟淡雪。 */
 function refreshPalette() {
   const dark = themeKey() === 'dark';
   palette = dark
-    ? { theme: themeKey(), mode: 'dark', fill: cssRgb('--color-ink-rgb', 1), stroke: null }
+    ? { theme: themeKey(), mode: 'dark', fill: cssRgb('--text-rgb', 0.9), stroke: null }
     : {
         theme: themeKey(),
         mode: 'light',
-        // 白昼态：纯白填充在 #f9f8f5 宣纸上是不可见的（2026-10-09 实测截图中完全看不出雪），
-        // 必须靠一圈极淡墨边勾出轮廓，透明度不能太保守。
         fill: 'rgb(255 255 255)',
-        stroke: cssRgb('--color-ink-rgb', 0.22),
+        stroke: cssRgb('--indigo-rgb', 0.24),
       };
   debug.mode = palette.mode;
 }
