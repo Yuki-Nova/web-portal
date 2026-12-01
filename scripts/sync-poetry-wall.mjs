@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { writeFileAtomic } from './lib/atomic-write.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -82,17 +83,33 @@ function formatDate(d) {
   return `${year}-${month}-${day}`;
 }
 
-export function syncPoetryWall() {
-  if (!fs.existsSync(blogDir)) {
-    console.error(`[sync-poetry-wall] 博客目录不存在: ${blogDir}`);
-    return;
+/**
+ * 从 content/blog 生成诗词墙 JSON。
+ *
+ * 默认值为模块级常量（真实仓库的目录），CLI 与 `npm run build` 都不传参、行为不变；
+ * 测试可传 `{ blogDir, targetJson }` 指向临时目录，避免碰提交进仓库的生成型数据。
+ *
+ * 副作用：`blogDir` 不存在时只打日志并置 `process.exitCode = 1`，**不写目标文件**
+ * （保留旧数据，构建脚本据此失败）。
+ *
+ * @param {{blogDir?: string, targetJson?: string}} [options]
+ * @returns {{count: number} | null} 成功时返回写入条数；blogDir 缺失返回 null
+ */
+export function syncPoetryWall({ blogDir: blogDirOpt, targetJson: targetJsonOpt } = {}) {
+  const sourceDir = blogDirOpt || blogDir;
+  const outPath = targetJsonOpt || targetJson;
+
+  if (!fs.existsSync(sourceDir)) {
+    console.error(`[sync-poetry-wall] 博客目录不存在: ${sourceDir}`);
+    process.exitCode = 1;
+    return null;
   }
 
-  const files = fs.readdirSync(blogDir).filter((f) => f.endsWith('.md'));
+  const files = fs.readdirSync(sourceDir).filter((f) => f.endsWith('.md'));
   const poems = [];
 
   for (const file of files) {
-    const fullPath = path.join(blogDir, file);
+    const fullPath = path.join(sourceDir, file);
     const rawContent = fs.readFileSync(fullPath, 'utf8');
     const { data, body } = parsePost(rawContent);
 
@@ -122,11 +139,12 @@ export function syncPoetryWall() {
   });
 
   const jsonContent = JSON.stringify(poems);
-  fs.writeFileSync(targetJson, jsonContent, 'utf8');
-  console.log(`[sync-poetry-wall] 已同步 ${poems.length} 首诗词到 ${path.relative(projectRoot, targetJson)}`);
+  writeFileAtomic(outPath, jsonContent);
+  console.log(`[sync-poetry-wall] 已同步 ${poems.length} 首诗词到 ${path.relative(projectRoot, outPath)}`);
+  return { count: poems.length };
 }
 
 // 直接运行模式
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   syncPoetryWall();
 }

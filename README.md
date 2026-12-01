@@ -58,6 +58,7 @@ npm install        # 依赖已随仓库外的 node_modules 就位；重装走 np
 npm run dev        # 开发服务器（--host）
 npm run build      # 输出到 dist/，纯静态
 npm run preview    # 预览构建产物，默认 http://localhost:4321
+npm test           # vitest run：填词引擎 core 算法 + 构建期脚本的单测（无需起 dev server）
 ```
 
 环境：Node 24 + npm；本机 pnpm 位于 `D:\Myworksoftware\Node.js\node_global`。
@@ -139,7 +140,6 @@ pwsh -NoProfile -File scripts\publish.ps1 -SkipBuild
 src/
 ├── content/blog/          81 篇诗词 Markdown（唯一事实源，新文章写这里）
 ├── data/
-│   ├── gallery.json       相册数据（由 scripts/extract-gallery.js 生成）
 │   ├── poem-quotes.json   81 条诗词金句（抽诗签用；title 必须与 content/blog 的 frontmatter title 逐字一致）
 │   └── poetry-wall.json   诗词墙数据（由 scripts/sync-poetry-wall.mjs 从 content/blog 生成，禁止手改）
 ├── poetry-engine/         填词引擎：core 算法 + composables + 韵书/平仄数据
@@ -153,6 +153,7 @@ src/
     ├── tokens.css         设计令牌（含 poetry 组件兼容层）
     └── global.css         纸墨卡片、印章徽标、文章正文排版
 public/cipai.json          153 词牌数据（构建期随 dist 一起发布）
+public/gallery.json        相册数据 353 张（由 scripts/extract-gallery.js 生成，禁止手改）
 public/playlist.json       站内播放器歌单（由 scripts/sync-playlist.mjs 生成，禁止手改）
 scripts/new-post.mjs       新建博文脚手架（npm run new）
 scripts/sync-playlist.mjs  抓网易云歌单生成 playlist.json（npm run sync:playlist；不进 build）
@@ -184,7 +185,7 @@ scripts/extract-gallery.js 从旧相册静态快照抽取 gallery.json
 | ~~中~~ 已修（2026-10-09） | 阅读印章在页底被页脚盖住：`main` 上的 `z-10` 建出层叠上下文，把内部 `z-40` 的固定挂件关在里面；已改为 `main`/`footer` 只加 `position: relative` 不加 `z-index` | `src/layouts/BaseLayout.astro` |
 | ~~低~~ 已修（2026-10-09） | 昼间态碎雪在宣纸上完全不可见（白填充 + 7% 墨边，且描边还要再乘一次填充透明度，实际不足 5%）；已提高墨边并把描边透明度独立出来 | `src/components/YukiSnow.vue` |
 | 低 | 主题只按「首次加载 / 换页」应用，系统深浅色**实时**切换不会跟随（需手动刷新）；属既有行为，未在本轮改动 | `src/layouts/BaseLayout.astro` |
-| 低 | 无自动化测试（旧 poetry_tool 的 vitest 用例未随引擎迁移） | — |
+| ~~低~~ 已修（2026-12-01） | 曾无自动化测试（旧 poetry_tool 的 vitest 用例未随引擎迁移）；已补 vitest（`npm test`）：`src/poetry-engine/core/` 四个算法模块与 `scripts/extract-gallery.js` 纯逻辑均有用例 | `vitest.config.js` + `src/poetry-engine/core/__tests__/` + `scripts/__tests__/` |
 
 ## 相关文档
 

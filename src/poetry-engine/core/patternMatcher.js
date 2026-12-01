@@ -112,8 +112,14 @@ export function matchPattern(lineResults, template, rhymeBook) {
  * 汇总所有错误（出律 + 出韵）
  *
  * @param {object[][]} matchResults - matchPattern 输出
- * @param {{valid: boolean, errors: {char: string, index: number, line: number}[]}} rhymeResult - checkRhyme 输出
- * @returns {{line: number, col: number, char: string, type: string, message: string}[]}
+ * @param {{
+ *   valid: boolean,
+ *   group: string|null,
+ *   errors: {char: string, group: string|null, index: number, segmentIndex?: number, segment?: number, line?: number}[]
+ * }} rhymeResult - checkRhyme 输出。`index` 是韵脚字在全部韵脚中的全局序号；
+ *   `line` 为该韵脚字的真实行号（新版本必填，旧调用方可只给 index，按 index 回退）。
+ * @returns {{line: number, col: number, char: string, type: 'tone'|'unknown'|'rhyme', message: string}[]}
+ *   `col` 为列号（0 起）；押韵错误固定为 -1，调用方用 `line` 在匹配结果里定位韵脚列。
  */
 export function collectErrors(matchResults, rhymeResult) {
   const errors = []

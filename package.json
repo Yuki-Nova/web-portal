@@ -10,6 +10,7 @@
     "new": "node scripts/new-post.mjs",
     "sync": "node scripts/sync-poetry-wall.mjs",
     "sync:playlist": "node scripts/sync-playlist.mjs",
+    "test": "vitest run",
     "pub": "pwsh -NoProfile -File scripts/publish.ps1",
     "publish": "pwsh -NoProfile -File scripts/publish.ps1"
   },
@@ -21,5 +22,8 @@
     "astro": "^5.4.1",
     "tailwindcss": "^3.4.17",
     "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

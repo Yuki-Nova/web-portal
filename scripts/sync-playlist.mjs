@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { writeFileAtomic } from './lib/atomic-write.mjs';
 
 /**
  * 构建期抓取网易云歌单 → public/playlist.json（供站内播放器按需 fetch）。
@@ -186,7 +187,7 @@ export async function syncPlaylist() {
     }
   }
 
-  fs.writeFileSync(targetJson, JSON.stringify(next), 'utf8');
+  writeFileAtomic(targetJson, JSON.stringify(next));
   const kb = (fs.statSync(targetJson).size / 1024).toFixed(1);
   const gap = next.declaredCount - next.tracks.length;
   console.log(
@@ -196,7 +197,13 @@ export async function syncPlaylist() {
   );
 }
 
-// 直接运行模式
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await syncPlaylist();
+// 直接运行模式：未捕获的 rejection 会让 Node 以非零码退出，但报错不可读，
+// 这里显式 catch 并保留旧文件（抓取失败绝不能把线上歌单发成空播放器）。
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  try {
+    await syncPlaylist();
+  } catch (err) {
+    console.error(`[sync-playlist] 未预期的错误: ${err?.stack || err}`);
+    process.exitCode = 1;
+  }
 }

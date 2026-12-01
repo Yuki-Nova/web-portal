@@ -30,6 +30,39 @@ const RHYME_BOOK_LABELS = {
 }
 
 /**
+ * 韵书惰性索引缓存：rhymeBook → Map<字, 韵部名[]> | null（未知韵书）
+ *
+ * 每本韵书首次使用时构建一次，之后逐字查询为 O(1)。
+ * 索引语义与原先的线性扫描完全一致：
+ *   - 按 book.groups 的顺序记录命中的韵部；
+ *   - 同一韵部内重复出现的字只记一次（等价于原 group.chars.includes(char)）。
+ */
+const rhymeIndexCache = new Map()
+
+/** 获取（并按需构建）某本韵书的 字 → 韵部列表 索引 */
+function indexFor(rhymeBook) {
+  if (rhymeIndexCache.has(rhymeBook)) return rhymeIndexCache.get(rhymeBook)
+
+  const book = RHYME_BOOKS[rhymeBook]
+  let index = null
+  if (book) {
+    index = new Map()
+    for (const group of book.groups) {
+      for (const char of group.chars) {
+        const list = index.get(char)
+        if (!list) index.set(char, [group.name])
+        else if (!list.includes(group.name)) list.push(group.name)
+      }
+    }
+  }
+
+  // 注意：索引只在首次使用时构建一次。运行时若替换/修改 RHYME_BOOKS 的 groups，
+  // 需清空该缓存（目前仓库内没有这种用法，韵书数据是构建期静态 JSON）。
+  rhymeIndexCache.set(rhymeBook, index)
+  return index
+}
+
+/**
  * 查找某字在指定韵书中所属韵部（首个匹配）
  * @param {string} char
  * @param {string} rhymeBook - "xinyun" | "pingshui" | "cilin"
@@ -40,15 +73,11 @@ export function getRhymeGroup(char, rhymeBook = 'xinyun') {
   if (custom.rhymes[rhymeBook] && custom.rhymes[rhymeBook][char]) {
     return custom.rhymes[rhymeBook][char]
   }
-  // 2. 主数据
-  const book = RHYME_BOOKS[rhymeBook]
-  if (!book) return null
-  for (const group of book.groups) {
-    if (group.chars.includes(char)) {
-      return group.name
-    }
-  }
-  return null
+  // 2. 主数据（惰性索引）
+  const index = indexFor(rhymeBook)
+  if (!index) return null
+  const groups = index.get(char)
+  return groups ? groups[0] : null
 }
 
 /**
@@ -68,15 +97,11 @@ export function getRhymeGroups(char, rhymeBook = 'xinyun') {
   if (custom.rhymes[rhymeBook] && custom.rhymes[rhymeBook][char]) {
     return [custom.rhymes[rhymeBook][char]]
   }
-  const book = RHYME_BOOKS[rhymeBook]
-  if (!book) return []
-  const groups = []
-  for (const group of book.groups) {
-    if (group.chars.includes(char)) {
-      groups.push(group.name)
-    }
-  }
-  return groups
+  const index = indexFor(rhymeBook)
+  if (!index) return []
+  const groups = index.get(char)
+  // 返回副本，避免调用方修改缓存
+  return groups ? groups.slice() : []
 }
 
 /**
@@ -97,9 +122,23 @@ export function getRhymeGroups(char, rhymeBook = 'xinyun') {
  *   rhymeBook: string,
  *   rhymeBookLabel: string,
  *   allSame: boolean,
- *   errors: {char: string, group: string|null, index: number, line: number}[],
+ *   errors: {
+ *     char: string,
+ *     group: string|null,
+ *     index: number,
+ *     segmentIndex: number,
+ *     segment: number,
+ *     line: number
+ *   }[],
  *   neighborWarning: string|null
  * }}
+ *
+ * errors 字段说明：
+ *   index        — 该韵脚字在**全部**韵脚（rhymeChars）中的全局序号，跨段唯一；
+ *                  下游可作为稳定的列表 key / 全局定位使用。
+ *   segmentIndex — 该韵脚字在其所属段内的序号（段内 0 起）。
+ *   segment      — 所属段序号（0 起），由连续同 rhymeType 分组产生。
+ *   line         — 韵脚字所在的行号（0 起，原样来自 rhymeChars）。
  */
 export function checkRhyme(rhymeChars, rhymeBook = 'xinyun') {
   if (!rhymeChars || rhymeChars.length < 2) {
@@ -112,7 +151,7 @@ export function checkRhyme(rhymeChars, rhymeBook = 'xinyun') {
   // 连续同 rhymeType 分段（run-length grouping）
   const segments = []
   let cur = null
-  for (const c of rhymeChars) {
+  rhymeChars.forEach((c, globalIndex) => {
     const key = c.rhymeType || 'default'
     if (!cur || cur.key !== key) {
       cur = { key, items: [] }
@@ -121,24 +160,29 @@ export function checkRhyme(rhymeChars, rhymeBook = 'xinyun') {
     cur.items.push({
       char: c.char,
       line: c.line,
+      index: globalIndex,
       groups: getRhymeGroups(c.char, rhymeBook)
     })
-  }
+  })
 
   const errors = []
   let firstKnownGroup = null
   let allSame = true
   let unknownTotal = 0
 
-  for (const seg of segments) {
+  segments.forEach((seg, segmentIndex) => {
     const known = seg.items.filter(c => c.groups.length > 0)
     const unknown = seg.items.filter(c => c.groups.length === 0)
     unknownTotal += unknown.length
 
     // 该段韵脚全部未收录：整段报错
     if (known.length === 0) {
-      unknown.forEach(c => errors.push({ char: c.char, group: null, index: -1, line: c.line }))
-      continue
+      seg.items.forEach((cg, i) => {
+        errors.push({
+          char: cg.char, group: null, index: cg.index, segmentIndex: i, segment: segmentIndex, line: cg.line
+        })
+      })
+      return
     }
 
     // 段内基准 = 多数派韵部（多音字跨部时取出现次数最多的部）
@@ -158,11 +202,15 @@ export function checkRhyme(rhymeChars, rhymeBook = 'xinyun') {
     seg.items.forEach((cg, i) => {
       // 出韵：该字所有韵部都不含段基准
       if (cg.groups.length > 0 && !cg.groups.includes(baseGroup)) {
-        errors.push({ char: cg.char, group: cg.groups[0], index: i, line: cg.line })
+        errors.push({
+          char: cg.char, group: cg.groups[0], index: cg.index, segmentIndex: i, segment: segmentIndex, line: cg.line
+        })
       }
       // 未收录
       if (cg.groups.length === 0) {
-        errors.push({ char: cg.char, group: null, index: i, line: cg.line })
+        errors.push({
+          char: cg.char, group: null, index: cg.index, segmentIndex: i, segment: segmentIndex, line: cg.line
+        })
       }
     })
     // allSame：非多音字韵脚是否全同部（多音字含基准即视为同部）
@@ -170,7 +218,7 @@ export function checkRhyme(rhymeChars, rhymeBook = 'xinyun') {
     if (nonAmbiguous.length > 0 && !nonAmbiguous.every(k => k.groups[0] === baseGroup)) {
       allSame = false
     }
-  }
+  })
 
   return {
     valid: errors.length === 0,
