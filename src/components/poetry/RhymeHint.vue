@@ -1,10 +1,10 @@
 <template>
-  <div class="rhyme-hint">
+  <div class="rhyme-hint" :class="{ 'is-empty': !rhymeResult?.group && !rhymeResult?.errors?.length }">
     <div class="rhyme-head">
       <span class="rhyme-dot" :class="{ valid: rhymeResult?.valid, invalid: rhymeResult && !rhymeResult.valid }"></span>
       <span v-if="rhymeResult?.group" class="rhyme-group">{{ rhymeResult.group }}</span>
       <span v-else class="rhyme-none">尚无韵脚可辨</span>
-      <span v-if="rhymeResult?.group" class="rhyme-book-tag">{{ rhymeResult.rhymeBookLabel }}</span>
+      <span class="rhyme-book-tag">{{ rhymeResult?.rhymeBookLabel || rhymeBookLabel }}</span>
     </div>
 
     <div v-if="rhymeResult?.errors?.length" class="rhyme-errors">
@@ -22,12 +22,14 @@
 
 <script setup>
 import { computed } from 'vue';
-import { RHYME_BOOKS } from '../../poetry-engine/index.js';
+import { RHYME_BOOKS, RHYME_BOOK_LABELS } from '../../poetry-engine/index.js';
 
 const props = defineProps({
   rhymeResult: { type: Object, default: null },
   rhymeBook: { type: String, default: 'xinyun' },
 });
+
+const rhymeBookLabel = computed(() => RHYME_BOOK_LABELS[props.rhymeBook] || props.rhymeBook);
 
 const sameRhymeChars = computed(() => {
   if (!props.rhymeResult?.group) return [];
@@ -43,7 +45,11 @@ const sameRhymeChars = computed(() => {
   background: var(--surface);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 12px 14px;
+  padding: 10px 14px;
+}
+
+.rhyme-hint.is-empty {
+  padding: 8px 14px;
 }
 
 .rhyme-head {

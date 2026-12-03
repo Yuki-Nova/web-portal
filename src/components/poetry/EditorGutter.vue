@@ -11,7 +11,14 @@
       @click="$emit('select-line', li)"
     >
       <span class="gutter-num tabular">{{ li + 1 }}</span>
-      <span v-if="lineError(li)" class="err-dot" aria-label="本行存在格律或押韵问题"></span>
+      <span
+        v-if="sentenceAt(li)"
+        class="gutter-hint tabular"
+        :class="{ 'is-rhyme': sentenceAt(li).isRhyme }"
+        :title="sentenceTitle(sentenceAt(li))"
+      >
+        {{ sentenceAt(li).pattern.length }}<span v-if="sentenceAt(li).isRhyme" class="gutter-rhyme-mark">韵</span>
+      </span>
     </div>
   </div>
 </template>
@@ -40,12 +47,20 @@ const errorByLine = computed(() => {
 function lineError(li) {
   return errorByLine.value[li] || false;
 }
+
+function sentenceAt(li) {
+  return props.pattern?.sentences?.[li] || null;
+}
+
+function sentenceTitle(s) {
+  return s.isRhyme ? `本句 ${s.pattern.length} 字（${s.rhymeType || '押韵'}）` : `本句 ${s.pattern.length} 字`;
+}
 </script>
 
 <style scoped>
 .editor-gutter {
-  width: 44px;
-  min-width: 44px;
+  width: 60px;
+  min-width: 60px;
   background: var(--bg);
   border-right: 1px solid var(--line);
   padding: 10px 0;
@@ -56,10 +71,12 @@ function lineError(li) {
 .gutter-line {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: 0 7px 0 8px;
   height: 44px;
   position: relative;
-  transition: background-color 120ms ease;
+  border-left: 2px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
   cursor: pointer;
 }
 
@@ -69,8 +86,26 @@ function lineError(li) {
   pointer-events: none;
 }
 
+.gutter-hint {
+  font-size: 10px;
+  color: var(--muted);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.gutter-hint.is-rhyme {
+  color: var(--seal-text);
+  opacity: 0.85;
+}
+
+.gutter-rhyme-mark {
+  font-family: var(--font-display);
+  margin-left: 1px;
+}
+
 .gutter-active {
   background: var(--indigo-soft);
+  border-left-color: var(--indigo);
 }
 
 .gutter-active .gutter-num {
@@ -80,35 +115,25 @@ function lineError(li) {
 
 .gutter-error {
   background: var(--seal-soft);
-}
-
-.err-dot {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 5px;
-  height: 5px;
-  border-radius: 0;
-  background: var(--seal);
+  border-left-color: var(--seal);
 }
 
 @media (max-width: 640px) {
   .editor-gutter {
-    width: 30px;
-    min-width: 30px;
+    width: 34px;
+    min-width: 34px;
     padding: 8px 0;
   }
   .gutter-line {
     height: 30px;
+    justify-content: center;
+    padding: 0;
   }
   .gutter-num {
     font-size: 10px;
   }
-  .err-dot {
-    width: 4px;
-    height: 4px;
-    right: 3px;
+  .gutter-hint {
+    display: none;
   }
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
-  <section class="pattern-preview">
-    <header class="pp-header">
+  <section class="pattern-preview" :class="{ 'pp-embedded': embedded }">
+    <header v-if="!embedded" class="pp-header">
       <div class="pp-title">
         <span class="pp-name">钦定词谱 · 圈点</span>
         <span v-if="pattern" class="pp-meta tabular">
@@ -13,7 +13,7 @@
     </header>
 
     <!-- 多体变体切换 -->
-    <div v-if="formats.length > 1" class="pp-format-bar">
+    <div v-if="formats.length > 1 && (embedded || !collapsed)" class="pp-format-bar">
       <button
         v-for="(f, fi) in formats"
         :key="fi"
@@ -26,23 +26,37 @@
       </button>
     </div>
 
-    <div v-if="!collapsed && sentences.length" class="pp-body">
-      <div v-for="(s, si) in sentences" :key="si" class="pp-row">
+    <div
+      v-if="(embedded || !collapsed) && sentences.length"
+      ref="bodyRef"
+      class="pp-body"
+      :class="{ 'pp-body-tall': embedded }"
+    >
+      <div
+        v-for="(s, si) in sentences"
+        :key="si"
+        :ref="(el) => setRowRef(si, el)"
+        class="pp-row"
+        :class="{ 'is-active': si === activeLine }"
+        @click="onRowClick(si)"
+      >
         <span class="pp-row-no tabular">{{ si + 1 }}</span>
-        <button
-          v-for="(tone, ci) in s.pattern"
-          :key="ci"
-          type="button"
-          class="pp-cell"
-          :class="[
-            cellClass(tone, s.isRhyme && ci === s.pattern.length - 1),
-            { 'is-pulsing': isPulsing(si, ci) }
-          ]"
-          :title="cellTitle(tone, s.isRhyme && ci === s.pattern.length - 1)"
-          @click="onCellClick(si, ci)"
-        >
-          {{ cellGlyph(tone) }}
-        </button>
+        <div class="pp-cells">
+          <button
+            v-for="(tone, ci) in s.pattern"
+            :key="ci"
+            type="button"
+            class="pp-cell"
+            :class="[
+              cellClass(tone, s.isRhyme && ci === s.pattern.length - 1),
+              { 'is-pulsing': isPulsing(si, ci) }
+            ]"
+            :title="cellTitle(tone, s.isRhyme && ci === s.pattern.length - 1)"
+            @click.stop="onCellClick(si, ci)"
+          >
+            {{ cellGlyph(tone) }}
+          </button>
+        </div>
         <span
           v-if="s.isRhyme"
           class="pp-rhyme-tag"
@@ -53,7 +67,7 @@
       </div>
     </div>
 
-    <footer v-if="!collapsed" class="pp-legend">
+    <footer v-if="embedded || !collapsed" class="pp-legend">
       <span>○ 平</span>
       <span>● 仄</span>
       <span>◎ 可平可仄</span>
@@ -63,23 +77,57 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 
 const props = defineProps({
   pattern: { type: Object, default: null },
   formats: { type: Array, default: () => [] },
   formatIndex: { type: Number, default: 0 },
   pulsePos: { type: Object, default: null },
+  activeLine: { type: Number, default: 0 },
+  embedded: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['jump', 'change-format']);
 const collapsed = ref(false);
+const bodyRef = ref(null);
+const rowRefs = ref({});
+
+function setRowRef(si, el) {
+  if (el) rowRefs.value[si] = el;
+  else delete rowRefs.value[si];
+}
 
 const sentences = computed(() => props.pattern?.sentences || []);
 const sentenceCount = computed(() => sentences.value.length);
 const totalChars = computed(() =>
   sentences.value.reduce((sum, s) => sum + (s.pattern?.length || 0), 0)
 );
+
+function scrollActiveIntoView(lineIdx) {
+  nextTick(() => {
+    const body = bodyRef.value;
+    const row = rowRefs.value[lineIdx];
+    if (!body || !row) return;
+    const rowTop = row.offsetTop;
+    const rowBottom = rowTop + row.offsetHeight;
+    const viewTop = body.scrollTop;
+    const viewBottom = viewTop + body.clientHeight;
+    if (rowTop < viewTop + 12) {
+      body.scrollTo({ top: Math.max(0, rowTop - 24), behavior: 'smooth' });
+    } else if (rowBottom > viewBottom - 12) {
+      body.scrollTo({ top: Math.max(0, rowBottom - body.clientHeight + 24), behavior: 'smooth' });
+    }
+  });
+}
+
+watch(() => props.activeLine, (val) => {
+  if (typeof val === 'number') scrollActiveIntoView(val);
+});
+
+watch(() => props.pattern?.id, () => {
+  if (bodyRef.value) bodyRef.value.scrollTop = 0;
+});
 
 function isPulsing(si, ci) {
   return props.pulsePos && props.pulsePos.line === si && props.pulsePos.col === ci;
@@ -119,6 +167,10 @@ function cellTitle(tone, isRowEndRhyme) {
 function onCellClick(si, ci) {
   emit('jump', si, ci);
 }
+
+function onRowClick(si) {
+  emit('jump', si, 0);
+}
 </script>
 
 <style scoped>
@@ -127,6 +179,12 @@ function onCellClick(si, ci) {
   border-top: 1px solid var(--line-strong);
   border-bottom: 1px solid var(--line);
   padding: 12px 14px;
+}
+
+.pattern-preview.pp-embedded {
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 .pp-header {
@@ -178,6 +236,7 @@ function onCellClick(si, ci) {
   gap: 10px;
   flex-wrap: wrap;
   padding: 8px 0 4px;
+  border-bottom: 1px solid var(--rail-soft);
 }
 
 .pp-format-btn {
@@ -203,28 +262,58 @@ function onCellClick(si, ci) {
 }
 
 .pp-body {
-  padding: 10px 0 6px;
+  padding: 8px 0 6px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   max-height: 270px;
   overflow-y: auto;
+  position: relative;
+}
+
+.pp-body-tall {
+  max-height: clamp(320px, 52vh, 500px);
 }
 
 .pp-row {
   display: flex;
   align-items: center;
-  gap: 3px;
-  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 6px 3px 4px;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.pp-row:hover {
+  background: var(--indigo-soft);
+}
+
+.pp-row.is-active {
+  background: var(--indigo-soft);
+  border-left-color: var(--indigo);
+}
+
+.pp-row.is-active .pp-row-no {
+  color: var(--indigo);
+  font-weight: 700;
 }
 
 .pp-row-no {
-  width: 18px;
+  width: 20px;
   font-size: 11px;
   color: var(--muted);
   text-align: right;
-  margin-right: 4px;
   flex-shrink: 0;
+}
+
+.pp-cells {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
 .pp-cell {
@@ -288,10 +377,12 @@ function onCellClick(si, ci) {
 }
 
 .pp-rhyme-tag {
-  margin-left: 5px;
+  margin-left: auto;
+  padding-left: 6px;
   font-size: 11px;
   font-family: var(--font-display);
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .pp-rhyme-ping {

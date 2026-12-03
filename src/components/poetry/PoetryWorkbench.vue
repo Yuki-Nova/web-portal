@@ -1,11 +1,11 @@
 <template>
   <div class="poetry-workbench">
-    <!-- 顶部控制条：词牌选择 + 韵书切换 + 说明开关 -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-5 border-b border-[var(--line)]">
+    <!-- 顶部控制条：词牌选择 + 韵书切换 + 旁栏/专注开关 -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 mb-4 border-b border-[var(--line)]">
       <div class="flex-1 min-w-0">
         <PatternSelector
           :grouped="groupedPatterns"
-          :current="currentPattern"
+          :current="activePattern || currentPattern"
           :selected-id="selectedId"
           @select="selectPattern"
         />
@@ -44,9 +44,9 @@
         <button
           type="button"
           @click="panelOpen = !panelOpen"
-          class="wenku-btn wenku-btn-secondary min-h-[32px] px-2.5 py-1 text-xs"
+          class="wenku-btn wenku-btn-secondary min-h-[30px] px-2.5 py-1 text-xs"
         >
-          {{ panelOpen ? '收起词牌说明' : '词牌说明' }}
+          {{ panelOpen ? '专注写作' : '展开词谱' }}
         </button>
       </div>
     </div>
@@ -66,9 +66,9 @@
       </button>
     </div>
 
-    <!-- 主工作区：左稿纸与眉批 + 右词谱与说明 -->
+    <!-- 主工作区：左稿纸与眉批 + 右典籍参校（词谱 / 文献页签） -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div :class="panelOpen ? 'lg:col-span-8' : 'lg:col-span-12'" class="space-y-4 min-w-0">
+      <div :class="panelOpen ? 'lg:col-span-7' : 'lg:col-span-12'" class="space-y-3 min-w-0">
         <!-- 朱笔眉批：置于编辑器上方，点击跳转到对应字并触发词谱联动闪烁 -->
         <ErrorPanel
           :errors="errors"
@@ -90,6 +90,7 @@
           :analyzing="analyzing"
           :pulse-pos="pulsePos"
           @char-click="onCharClick"
+          @cursor-move="onCursorMove"
           @candidate-select="onCandidateSelect"
         />
 
@@ -134,28 +135,103 @@
         />
       </div>
 
-      <!-- 右侧栏：传统 ○ ● ◎ 圈点词谱 + 词牌说明 -->
-      <aside v-show="panelOpen" class="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
-        <PatternPreview
-          :pattern="activePattern"
-          :formats="currentPattern?.formats || []"
-          :format-index="formatIndex"
-          :pulse-pos="pulsePos"
-          @change-format="formatIndex = $event"
-          @jump="onPreviewJump"
-        />
+      <!-- 右侧栏：统一「钦定词谱 / 词牌文献」双页签卡片 -->
+      <aside v-show="panelOpen" class="lg:col-span-5 lg:sticky lg:top-20">
+        <div class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-3.5 py-3">
+          <div class="flex items-baseline justify-between gap-3 pb-2 mb-2 border-b border-[var(--rail-soft)]">
+            <div class="flex items-baseline gap-5" role="tablist" aria-label="词牌参考视图">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="rightTab === 'pattern'"
+                @click="rightTab = 'pattern'"
+                class="pb-1.5 -mb-[9px] text-[13px] font-serif tracking-wider border-b-[1.5px] transition-colors cursor-pointer"
+                :class="
+                  rightTab === 'pattern'
+                    ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+                    : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
+                "
+              >
+                钦定词谱
+                <span v-if="activePattern?.sentences?.length" class="ml-1 text-[11px] font-normal text-[var(--muted)] tabular">
+                  {{ activePattern.sentences.length }}句
+                </span>
+              </button>
 
-        <CipaiInfoPanel :pattern="activePattern" />
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="rightTab === 'info'"
+                @click="rightTab = 'info'"
+                class="pb-1.5 -mb-[9px] text-[13px] font-serif tracking-wider border-b-[1.5px] transition-colors cursor-pointer"
+                :class="
+                  rightTab === 'info'
+                    ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+                    : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
+                "
+              >
+                词牌文献
+                <span v-if="activePattern?.examples?.length" class="ml-1 text-[11px] font-normal text-[var(--indigo)] tabular">
+                  例{{ activePattern.examples.length }}
+                </span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              @click="panelOpen = false"
+              class="text-[11px] font-serif text-[var(--muted)] hover:text-[var(--indigo)] cursor-pointer shrink-0"
+              title="收起右侧参校栏"
+            >
+              收起
+            </button>
+          </div>
+
+          <PatternPreview
+            v-show="rightTab === 'pattern'"
+            embedded
+            :pattern="activePattern"
+            :formats="currentPattern?.formats || []"
+            :format-index="formatIndex"
+            :pulse-pos="pulsePos"
+            :active-line="activeLine"
+            @change-format="formatIndex = $event"
+            @jump="onPreviewJump"
+          />
+
+          <CipaiInfoPanel
+            v-show="rightTab === 'info'"
+            embedded
+            :pattern="activePattern"
+          />
+
+          <div
+            v-if="rightTab === 'pattern' && hasCipaiInfo"
+            class="mt-2 pt-2 border-t border-[var(--rail-soft)] flex items-center justify-between text-[11px] font-serif"
+          >
+            <span class="text-[var(--muted)] truncate">
+              {{ activePattern?.examples?.[0]?.author ? `例词：${activePattern.examples[0].author}` : '含词牌按语' }}
+            </span>
+            <button
+              type="button"
+              @click="rightTab = 'info'"
+              class="text-[var(--indigo)] hover:underline cursor-pointer shrink-0"
+            >
+              查看按语与例词 →
+            </button>
+          </div>
+        </div>
       </aside>
     </div>
 
-    <!-- 若收起右侧栏，仍可在编辑器下方展开词谱 -->
-    <div v-if="!panelOpen" class="mt-6">
+    <!-- 专注写作模式下保留可展开的底部词谱条 -->
+    <div v-if="!panelOpen" class="mt-5">
       <PatternPreview
         :pattern="activePattern"
         :formats="currentPattern?.formats || []"
         :format-index="formatIndex"
         :pulse-pos="pulsePos"
+        :active-line="activeLine"
         @change-format="formatIndex = $event"
         @jump="onPreviewJump"
       />
@@ -212,6 +288,8 @@ import { useCipai } from '../../poetry-engine/composables/useCipai.js';
 
 const ideRef = ref(null);
 const panelOpen = ref(true);
+const rightTab = ref('pattern');
+const activeLine = ref(0);
 const formatIndex = ref(0);
 const copied = ref(false);
 const exportOpen = ref(false);
@@ -236,9 +314,16 @@ const activePattern = computed(() => {
     return {
       ...currentPattern.value,
       ...formats[formatIndex.value],
+      name: currentPattern.value.name,
+      label: currentPattern.value.label,
     };
   }
   return currentPattern.value;
+});
+
+const hasCipaiInfo = computed(() => {
+  const p = activePattern.value;
+  return !!(p?.notes || p?.examples?.length);
 });
 
 const {
@@ -270,8 +355,15 @@ const selectPattern = (id) => {
 
 const clearDraft = () => {
   inputText.value = '';
+  activeLine.value = 0;
   clearStoredDraft();
   draftRestored.value = false;
+};
+
+const onCursorMove = (pos) => {
+  if (pos && typeof pos.line === 'number') {
+    activeLine.value = pos.line;
+  }
 };
 
 function triggerPulse(line, col) {

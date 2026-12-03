@@ -20,6 +20,7 @@
     <div v-if="current" class="current-meta">
       <span class="meta-type">{{ current.type }}</span>
       <span v-if="current.charCount" class="meta-count tabular">{{ current.charCount }} 字</span>
+      <span v-if="current.sentences?.length" class="meta-count tabular">· {{ current.sentences.length }} 句</span>
     </div>
 
     <div v-if="open" class="dropdown" role="listbox" aria-label="格律列表">

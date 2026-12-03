@@ -5,6 +5,7 @@
       :stats="stats"
       :rhyme-book="rhymeBook"
       :analyzing="analyzing"
+      :active-line="activeLine"
     />
 
     <!-- 多音字快速消歧条（当稿中存在多音字时显示，点击即可选读音，兼顾触屏与键盘） -->
@@ -259,7 +260,7 @@ defineExpose({ jumpTo });
 .ide-editor-area {
   display: flex;
   position: relative;
-  min-height: 240px;
+  min-height: clamp(380px, 54vh, 520px);
   font-family: var(--font-poem);
   font-size: 20px;
   line-height: 2.2;
@@ -269,13 +270,31 @@ defineExpose({ jumpTo });
   flex: 1;
   position: relative;
   overflow: hidden;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 43px,
+    var(--rail-soft) 43px,
+    var(--rail-soft) 44px
+  );
+  background-size: 100% 44px;
+  background-position: 0 10px;
 }
 
 @media (max-width: 640px) {
   .ide-editor-area {
     font-size: 16px;
     line-height: 1.875;
-    min-height: 180px;
+    min-height: 220px;
+  }
+  .ide-code-area {
+    background-image: linear-gradient(
+      to bottom,
+      transparent 29px,
+      var(--rail-soft) 29px,
+      var(--rail-soft) 30px
+    );
+    background-size: 100% 30px;
+    background-position: 0 8px;
   }
 }
 </style>

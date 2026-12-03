@@ -1,6 +1,6 @@
 <template>
-  <aside v-if="pattern" class="cipai-info">
-    <div class="ci-header">
+  <aside v-if="pattern" class="cipai-info" :class="{ 'ci-embedded': embedded }">
+    <div v-if="!embedded" class="ci-header">
       <span class="ci-title">词牌文献</span>
       <button
         v-if="hasContent"
@@ -13,33 +13,35 @@
       </button>
     </div>
 
-    <div class="ci-summary">
-      <span class="ci-name">{{ pattern.name }}</span>
-      <span v-if="pattern.alias?.length" class="ci-alias">{{ pattern.alias.join('，') }}</span>
-    </div>
-
-    <template v-if="expanded">
-      <div v-if="pattern.charCount" class="ci-stats tabular">
-        {{ pattern.charCount }} 字 · {{ pattern.sentences?.length || 0 }} 句
-        <span v-if="pattern.sourceFormat" class="ci-fmt">{{ pattern.sourceFormat }}</span>
+    <div class="ci-body" :class="{ 'ci-body-scroll': embedded }">
+      <div class="ci-summary">
+        <span class="ci-name">{{ pattern.name }}</span>
+        <span v-if="pattern.alias?.length" class="ci-alias">{{ pattern.alias.join('，') }}</span>
       </div>
 
-      <div v-if="pattern.notes" class="ci-section">
-        <h4 class="ci-section-title">按语</h4>
-        <p class="ci-notes">{{ pattern.notes }}</p>
-      </div>
-
-      <div v-if="examples.length" class="ci-section">
-        <h4 class="ci-section-title">例词 <span class="ci-count tabular">{{ examples.length }}</span></h4>
-        <div v-for="(ex, i) in examples" :key="i" class="ci-example">
-          <div class="ci-ex-author">{{ ex.author || '佚名' }}</div>
-          <p class="ci-ex-text">{{ ex.text }}</p>
-          <p v-if="ex.note" class="ci-ex-note">{{ ex.note }}</p>
+      <template v-if="embedded || expanded">
+        <div v-if="pattern.charCount" class="ci-stats tabular">
+          {{ pattern.charCount }} 字 · {{ pattern.sentences?.length || 0 }} 句
+          <span v-if="pattern.sourceFormat" class="ci-fmt">{{ pattern.sourceFormat }}</span>
         </div>
-      </div>
 
-      <p v-if="!hasContent" class="ci-empty">该词牌暂无备注与例词</p>
-    </template>
+        <div v-if="pattern.notes" class="ci-section">
+          <h4 class="ci-section-title">按语</h4>
+          <p class="ci-notes">{{ pattern.notes }}</p>
+        </div>
+
+        <div v-if="examples.length" class="ci-section">
+          <h4 class="ci-section-title">例词 <span class="ci-count tabular">{{ examples.length }}</span></h4>
+          <div v-for="(ex, i) in examples" :key="i" class="ci-example">
+            <div class="ci-ex-author">{{ ex.author || '佚名' }}</div>
+            <p class="ci-ex-text">{{ ex.text }}</p>
+            <p v-if="ex.note" class="ci-ex-note">{{ ex.note }}</p>
+          </div>
+        </div>
+
+        <p v-if="!hasContent" class="ci-empty">该词牌暂无备注与例词</p>
+      </template>
+    </div>
   </aside>
 </template>
 
@@ -48,6 +50,7 @@ import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
   pattern: { type: Object, default: null },
+  embedded: { type: Boolean, default: false },
 });
 
 const expanded = ref(true);
@@ -71,6 +74,18 @@ const hasContent = computed(() => !!(props.pattern?.notes) || examples.value.len
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.75;
+}
+
+.cipai-info.ci-embedded {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.ci-body-scroll {
+  max-height: clamp(350px, 56vh, 540px);
+  overflow-y: auto;
+  padding-top: 4px;
 }
 
 .ci-header {
