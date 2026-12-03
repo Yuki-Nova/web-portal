@@ -4,6 +4,8 @@
 > **生成**：2026-12-01，由站点主人委托的架构评审会话产出。
 > **配套文件**（同目录）：`TODO.md`（分阶段工作清单与完成定义）、`tokens.css`（可直接使用的令牌）、`ref/`（界面参考图）。
 > **位置提醒**：本目录在工作区根目录 `D:\DSH\coding\Website\frontend-redesign\`，**不属于任何一个 git 仓库**。开工前把它拷进你所在的仓库（建议 `web-portal/docs/frontend-redesign/`），或在提示词里整份附上。
+>
+> **状态（2026-12-02 收尾签收）**：本文档已执行完毕，三站重写于 2026-12-01 随仓库提交（web-portal `bbdbd98`、bookswich `c3a840a`、my-oss-gallery `dbb0252`）。最终设计定案为**「清峻文库派」**（清峻文库 × 雪竹铅印）——原「雪墨朱丝 × 韵书铅印」两方向合并为单模式体系，取舍过程见 `TODO.md` 决策记录；实现令牌以 `web-portal/src/styles/tokens.css` 为准。**本文档的 §6（必须保留的功能）与 §7（数据与接口契约）仍然有效**，可当作契约参考继续使用；其余章节作为设计决策的历史依据保留。
 
 ## 0. 先读这十条
 
@@ -421,6 +423,7 @@
 - token 放请求头 `X-Auth-Token` 或查询参数 `?token=`。服务端未配置密码时，登录与写接口返回 503（这是有意的 fail-closed）。
 - 错误统一为 JSON：`{error, requestId?}`。
 - 图片后缀：缩略图 `?x-oss-process=image/auto-orient,1/resize,w_600/quality,q_30/format,webp`；灯箱 `…/resize,w_1280/quality,q_80/format,webp`。
+- 例外（2026-12-03）：原图超过 20 MiB 时 OSS 同步处理不可用（`400 ImageTooLarge`），服务端返回的 `thumb` 直接等于 `url`（不带后缀）；前端遇到 `thumb === url` 时灯箱也直接用原图，不要再去请求处理地址。
 
 ### 7.4 bookswich 接口（`/api`）
 

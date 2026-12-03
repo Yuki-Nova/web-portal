@@ -2,6 +2,8 @@
 
 > 配套：`GEMINI-HANDOFF.md`（规格）、`tokens.css`（令牌）、`ref/`（界面参考图）。
 > 生成：2026-12-01。本目录不属于任何 git 仓库，开工前拷进 `web-portal/docs/frontend-redesign/`。
+>
+> **状态（2026-12-02 收尾签收）**：阶段 0–8 已执行完毕并随仓库提交（web-portal `bbdbd98`、bookswich `c3a840a`、my-oss-gallery `dbb0252`）。最终设计定案为**「清峻文库派」**（清峻文库 × 雪竹铅印，由原「雪墨朱丝 × 韵书铅印」两方向合并而来，见下方决策记录）；实现令牌以 `web-portal/src/styles/tokens.css` 为准，本目录的 `tokens.css` 是交接定稿副本。机器可复核的门禁已在文末「发布前总检」勾选（2026-12-02 实测）；**剩余待办全部为真机人工项**：基线截图与 Lighthouse 走查、360px / reduced-motion 复核、以及有 OSS 凭据环境下重跑 `npm run build:static` + `extract-gallery.js` 刷新相册快照。
 
 ## 怎么用这份清单
 
@@ -172,13 +174,14 @@
 
 ## 发布前总检
 
-- [ ] `web-portal`：`npm test`（103）与 `npm run build`（107 页 / 108 html / 81 篇）通过；`git status -- src/data public` 为空
-- [ ] `bookswich`：前端 `npm run verify:build`、`npm test` 通过；后端 pytest 183 / 9 skipped
-- [ ] `my-oss-gallery`：`npm test`（31）通过；`npm run build:static` 由站点主人在有 OSS 凭据的环境执行，然后重跑 `web-portal/scripts/extract-gallery.js`
-- [ ] 页脚的公安备案与 ICP 在每个站点都在
-- [ ] 360px 无横向滚动；`prefers-reduced-motion` 下无动效与雪花
-- [ ] 老访客的主题偏好（`shiro-theme`）与登录状态（`bookswich_token`、`gallery-token`）未被重置
-- [ ] 发布只走 `web-portal/scripts/publish.ps1`；bookswich 按其 `CLAUDE.md` 的部署说明
+- [x] `web-portal`：`npm test`（103 通过）与 `npm run build`（107 页 / 108 html / 81 篇，10 个必需文件齐全）通过；`git status -- src/data public` 为空（2026-12-02 实测）
+- [x] `bookswich`：前端 `npm run verify:build` ✓、`npm test` 18 通过；后端 pytest 183 passed / 9 skipped（2026-12-02 实测）
+- [x] `my-oss-gallery`：`npm test`（31 通过）与 `node --check` 通过（2026-12-02 实测）
+- [ ] `npm run build:static` 由站点主人在有 OSS 凭据的环境执行，然后重跑 `web-portal/scripts/extract-gallery.js`（当前快照仍是旧版 353 条，线上 API 已到 360）
+- [x] 页脚的公安备案与 ICP 在每个站点都在（门户 `Footer.astro` 与相册 `footer.ejs` 均保留原文案；经 2026-12-02 grep 复核）
+- [ ] 360px 无横向滚动；`prefers-reduced-motion` 下无动效与雪花（待真机走查）
+- [x] 老访客的主题偏好（`shiro-theme`）与登录状态（`bookswich_token`、`gallery-token`）未被重置（键名与取值未变：grep 复核 + `auth.js` 不在重写提交中）
+- [x] 发布只走 `web-portal/scripts/publish.ps1`；bookswich 按其 `CLAUDE.md` 的部署说明（publish.ps1 未被本次重写改动）
 
 ## 明确不做
 

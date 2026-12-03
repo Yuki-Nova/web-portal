@@ -83,12 +83,23 @@
       >
         <div class="aspect-[4/3] overflow-hidden border border-[var(--line)] bg-[var(--surface-2)]">
           <img
+            v-if="!img.loadFailed"
             :src="img.thumb || img.url"
             :alt="img.name"
             loading="lazy"
             class="w-full h-full object-cover opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02]"
             @load="$event.target.classList.remove('opacity-0')"
+            @error="onThumbError(img)"
           />
+          <!-- 缩略图与原图都加载失败：说明发生了什么，而不是留一个透明空框 -->
+          <div
+            v-else
+            class="w-full h-full grid place-items-center px-3 text-center text-xs font-serif text-[var(--muted)]"
+            role="img"
+            :aria-label="img.name"
+          >
+            图片无法加载
+          </div>
         </div>
         <figcaption class="mt-2 space-y-0.5">
           <div class="text-xs font-serif text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors truncate">
@@ -181,11 +192,12 @@
           ‹
         </button>
 
-        <!-- 先呈缩略图，待大图预载就绪后无感替换为 1280px webp -->
+        <!-- 先呈缩略图，待大图预载就绪后无感替换为 1280px webp；缩略图加载失败时回退原图 -->
         <img
           :src="displayedLightboxSrc"
           :alt="currentImage.name"
           class="max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] object-contain"
+          @error="onThumbError(currentImage)"
         />
 
         <button
@@ -337,7 +349,20 @@ const setAuthToken = (tok) => {
 function largeUrlFor(img) {
   if (!img?.url) return '';
   if (img.url.includes('?')) return img.url;
+  // 缩略图已是原图：说明这张图不能走 OSS 处理（原图超过 20 MiB 上限，或处理已失败），
+  // 大图同样直接用原图，不再请求必然 400 的处理地址
+  if (img.thumb === img.url) return img.url;
   return `${img.url}${OSS_LARGE_SUFFIX}`;
+}
+
+// 缩略图（OSS 处理结果）加载失败：回退原图；原图也失败则显示可见的失败态，而不是一直透明
+function onThumbError(img) {
+  if (!img) return;
+  if (img.thumb && img.thumb !== img.url) {
+    img.thumb = img.url;
+  } else {
+    img.loadFailed = true;
+  }
 }
 
 async function loadGallerySnapshot() {
