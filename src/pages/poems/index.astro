@@ -2,40 +2,27 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PoetryWall from '../../components/PoetryWall.vue';
-import poetryWallData from '../../data/poetry-wall.json';
 
-/**
- * 诗词墙的跳转链接必须用内容集合的真实 id 作为 slug。
- */
 const posts = await getCollection('blog');
-const slugByTitle = new Map(posts.map((post) => [post.data.title, post.id]));
-
-const unmatchedTitles = [];
-const wallPoems = poetryWallData.map((poem) => {
-  const realSlug = slugByTitle.get(poem.title);
-  if (!realSlug) unmatchedTitles.push(poem.title);
-  return { ...poem, slug: realSlug || poem.slug };
-});
-
-if (unmatchedTitles.length > 0) {
-  console.warn(
-    `[poems] ${unmatchedTitles.length} 条诗词墙条目的标题在 src/content/blog/ 里找不到对应文章，链接可能失效：${unmatchedTitles.join('、')}`
-  );
-}
 ---
 
-<BaseLayout title="诗词 · yuki's stop" description="全部诗作" width="home">
-  <div class="max-w-[54rem] mx-auto py-2 sm:py-4">
-    <header class="flex items-baseline justify-between border-b border-[var(--line-strong)] pb-4 mb-6">
+<BaseLayout title="诗词 · yuki's stop" description="全部 81 首诗词展读与五大主题策展" width="wide">
+  <div class="space-y-6">
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-4">
       <div>
-        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1">诗集展读</div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.16em]">
+        <div class="text-[11px] tabular text-[var(--accent)] tracking-[0.18em] mb-1">
+          CURATED POETRY WALL
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.12em] m-0">
           诗词墙
         </h1>
       </div>
-      <span class="text-xs tabular text-[var(--muted)]">共 {wallPoems.length} 首</span>
+      <div class="flex items-center gap-3 text-xs text-[var(--muted)]">
+        <span class="tabular">共 {posts.length} 篇</span>
+        <a href="/poetry" class="text-[var(--accent)] hover:underline no-underline">前往填词工坊 →</a>
+      </div>
     </header>
 
-    <PoetryWall client:load poems={wallPoems} />
+    <PoetryWall client:load />
   </div>
 </BaseLayout>

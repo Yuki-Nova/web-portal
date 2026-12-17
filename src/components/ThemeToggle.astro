@@ -1,0 +1,72 @@
+---
+---
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex items-center justify-center w-9 h-9 max-[720px]:w-11 max-[720px]:h-11 rounded-[var(--r-md)] text-[var(--muted)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors cursor-pointer"
+  title="切换昼夜主题"
+  aria-label="切换昼夜主题"
+>
+  <!-- 夜幕下显示太阳（点击切至昼·冷雪釉） -->
+  <svg
+    class="w-[18px] h-[18px] icon-sun"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+  </svg>
+  <!-- 昼间下显示新月（点击切至夜·天文台） -->
+  <svg
+    class="w-[18px] h-[18px] icon-moon"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+  </svg>
+</button>
+
+<style>
+  :root[data-theme="dark"] [data-theme-toggle] .icon-moon { display: none; }
+  :root[data-theme="light"] [data-theme-toggle] .icon-sun { display: none; }
+  :root:not([data-theme]) [data-theme-toggle] .icon-moon { display: none; }
+</style>
+
+<script>
+  function syncThemeButtons() {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('title', isLight ? '切换至夜·冬夜天文台' : '切换至昼·冷雪釉');
+      btn.setAttribute('aria-label', isLight ? '切换至夜·冬夜天文台' : '切换至昼·冷雪釉');
+    });
+  }
+
+  function bindThemeToggle() {
+    syncThemeButtons();
+    if (window.__shiroThemeClickBound) return;
+    window.__shiroThemeClickBound = true;
+    document.addEventListener('click', (e) => {
+      const btn = e.target instanceof Element ? e.target.closest('[data-theme-toggle]') : null;
+      if (!btn) return;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const next = isLight ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('shiro-theme', next); } catch (err) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('shiro:theme-change', { detail: { theme: next } }));
+    });
+  }
+
+  document.addEventListener('astro:page-load', bindThemeToggle);
+  bindThemeToggle();
+</script>

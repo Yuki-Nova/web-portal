@@ -1,6 +1,6 @@
 ---
-import ThemeToggle from './ThemeToggle.vue';
-import SearchTrigger from './SearchTrigger.vue';
+import ThemeToggle from './ThemeToggle.astro';
+import SearchTrigger from './SearchTrigger.astro';
 
 interface Props {
   currentPath?: string;
@@ -19,56 +19,53 @@ const navItems = [
 ];
 ---
 
-<header class="sticky top-0 z-20 w-full bg-[var(--bg)] border-b border-[var(--line)]">
-  <div class="max-w-[74rem] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-    <!-- 品牌：18px 朱底方印「雪」+ 词标 -->
+<header class="sticky top-0 z-20 w-full astro-glass border-b border-[var(--line)]">
+  <div class="max-w-[78rem] mx-auto px-4 sm:px-6 h-[60px] min-h-[60px] flex items-center justify-between gap-4">
+    <!-- 品牌：赤朱方印「雪」+ 天文台词标 -->
     <a
       href="/"
       class="inline-flex items-center gap-2.5 text-[var(--text)] no-underline flex-shrink-0 py-2 group"
     >
-      <span class="seal-stamp w-[18px] h-[18px] text-[11px]" aria-hidden="true">雪</span>
-      <span class="font-serif font-semibold text-[15px] tracking-[0.08em] group-hover:text-[var(--indigo)] transition-colors">
+      <span class="seal-stamp w-[22px] h-[22px] text-[12px]" aria-hidden="true">雪</span>
+      <span class="font-serif font-semibold text-[15px] tracking-[0.06em] group-hover:text-[var(--accent)] transition-colors">
         yuki's stop
       </span>
     </a>
 
-    <!-- 桌面导航（> 720px） -->
-    <nav aria-label="主导航" class="hidden min-[721px]:flex items-center gap-6 text-[14px] font-serif">
+    <!-- 桌面导航（> 720px，保持 7 项纯净无图标入口） -->
+    <nav aria-label="主导航" class="hidden min-[721px]:flex items-center gap-1 text-[13.5px]">
       {navItems.map((item) => {
         const isActive = item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
         return (
           <a
             href={item.href}
             aria-current={isActive ? 'page' : undefined}
-            class={`relative py-4 no-underline whitespace-nowrap transition-colors ${
+            class={`relative px-3 py-1.5 rounded-[var(--r-md)] no-underline whitespace-nowrap transition-colors ${
               isActive
-                ? 'text-[var(--text)] font-semibold'
-                : 'text-[var(--muted)] hover:text-[var(--indigo)]'
+                ? 'text-[var(--accent)] font-medium bg-[var(--accent-soft)]'
+                : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]/60'
             }`}
           >
             {item.label}
-            {isActive && (
-              <span class="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[var(--indigo)]" aria-hidden="true"></span>
-            )}
           </a>
         );
       })}
     </nav>
 
-    <!-- 工具区：搜索 + 主题切换 + 移动端折叠菜单按钮 -->
-    <div class="flex items-center gap-1 flex-shrink-0">
-      <SearchTrigger client:load />
-      <ThemeToggle client:load />
+    <!-- 工具区：命令面板检索 + 昼夜切换 + 移动端折叠菜单按钮 -->
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <SearchTrigger />
+      <ThemeToggle />
       <button
         type="button"
         id="mobile-nav-toggle"
-        class="min-[721px]:hidden inline-flex items-center justify-center w-11 h-11 text-[var(--muted)] hover:text-[var(--indigo)] transition-colors"
+        class="min-[721px]:hidden inline-flex items-center justify-center w-11 h-11 rounded-[var(--r-md)] text-[var(--muted)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors cursor-pointer"
         aria-label="打开导航菜单"
         aria-expanded="false"
         aria-controls="mobile-nav-panel"
       >
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <path stroke-linecap="square" d="M4 7h16M4 12h16M4 17h16" />
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </button>
     </div>
@@ -79,9 +76,9 @@ const navItems = [
     id="mobile-nav-panel"
     aria-label="移动端主导航"
     hidden
-    class="min-[721px]:hidden border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2"
+    class="min-[721px]:hidden border-t border-[var(--line)] bg-[var(--surface)] px-4 py-3"
   >
-    <ul class="list-none m-0 p-0 grid grid-cols-2 gap-1 font-serif text-sm">
+    <ul class="list-none m-0 p-0 grid grid-cols-2 gap-1.5 text-sm">
       {navItems.map((item) => {
         const isActive = item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
         return (
@@ -89,10 +86,10 @@ const navItems = [
             <a
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
-              class={`flex items-center min-h-[44px] px-2 no-underline transition-colors ${
+              class={`flex items-center min-h-[44px] px-3 rounded-[var(--r-md)] no-underline transition-colors ${
                 isActive
-                  ? 'text-[var(--indigo)] font-semibold border-l-2 border-[var(--indigo)] bg-[var(--indigo-soft)]'
-                  : 'text-[var(--muted)] hover:text-[var(--text)]'
+                  ? 'text-[var(--accent)] font-semibold bg-[var(--accent-soft)] border border-[var(--accent)]/30'
+                  : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
               }`}
             >
               {item.label}
@@ -105,35 +102,43 @@ const navItems = [
 </header>
 
 <script>
-  function bindMobileNav() {
+  function closeMobileNav(returnFocus = false) {
     const btn = document.getElementById('mobile-nav-toggle');
     const panel = document.getElementById('mobile-nav-panel');
-    if (!btn || !panel || btn.dataset.bound === '1') return;
-    btn.dataset.bound = '1';
+    if (!btn || !panel || panel.hidden) return;
+    panel.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  }
 
-    const close = () => {
-      panel.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-    };
+  if (!window.__shiroMobileNavBound) {
+    window.__shiroMobileNavBound = true;
 
-    btn.addEventListener('click', () => {
-      const next = panel.hidden;
-      panel.hidden = !next;
-      btn.setAttribute('aria-expanded', String(next));
-    });
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
 
-    panel.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', close);
+      const toggleBtn = target.closest('#mobile-nav-toggle');
+      if (toggleBtn) {
+        const panel = document.getElementById('mobile-nav-panel');
+        if (!panel) return;
+        const next = panel.hidden;
+        panel.hidden = !next;
+        toggleBtn.setAttribute('aria-expanded', String(next));
+        return;
+      }
+
+      if (target.closest('#mobile-nav-panel a')) {
+        closeMobileNav(false);
+      }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !panel.hidden) {
-        close();
-        btn.focus();
+      if (e.key === 'Escape') {
+        closeMobileNav(true);
       }
     });
-  }
 
-  document.addEventListener('astro:page-load', bindMobileNav);
-  bindMobileNav();
+    document.addEventListener('astro:before-swap', () => closeMobileNav(false));
+  }
 </script>

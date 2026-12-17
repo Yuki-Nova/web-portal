@@ -12,8 +12,11 @@
     autocapitalize="off"
     rows="8"
     @input="onInput"
-    @click="syncCursor"
+    @click="onClick"
     @keyup="syncCursor"
+    @scroll="onScroll"
+    @mousemove="onMouseMove"
+    @mouseleave="$emit('pointer-leave')"
     @compositionstart="isComposing = true"
     @compositionupdate="onCompUpdate"
     @compositionend="onCompEnd"
@@ -29,7 +32,14 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:modelValue', 'cursor-move']);
+const emit = defineEmits([
+  'update:modelValue',
+  'cursor-move',
+  'scroll-sync',
+  'pointer-hover',
+  'pointer-leave',
+  'pointer-click',
+]);
 const taRef = ref(null);
 const isComposing = ref(false);
 
@@ -44,6 +54,21 @@ function getCursorPos() {
 
 function syncCursor() {
   emit('cursor-move', getCursorPos());
+}
+
+function onScroll() {
+  const ta = taRef.value;
+  if (!ta) return;
+  emit('scroll-sync', { scrollTop: ta.scrollTop, scrollLeft: ta.scrollLeft });
+}
+
+function onMouseMove(e) {
+  emit('pointer-hover', { clientX: e.clientX, clientY: e.clientY });
+}
+
+function onClick(e) {
+  syncCursor();
+  emit('pointer-click', { clientX: e.clientX, clientY: e.clientY });
 }
 
 function onInput(e) {
@@ -81,12 +106,12 @@ defineExpose({ jumpTo });
   inset: 0;
   width: 100%;
   height: 100%;
-  padding: 10px 14px;
+  padding: 12px 16px;
   font-family: var(--font-poem);
   font-size: 20px;
   line-height: 2.2;
   color: transparent;
-  caret-color: var(--indigo);
+  caret-color: var(--accent);
   background: transparent;
   border: none;
   outline: none;
@@ -99,14 +124,14 @@ defineExpose({ jumpTo });
 }
 
 .editor-textarea::placeholder {
-  color: var(--muted);
+  color: rgb(var(--muted-rgb) / 0.65);
 }
 
 @media (max-width: 640px) {
   .editor-textarea {
     font-size: 16px;
-    line-height: 1.875;
-    padding: 8px 10px;
+    line-height: 1.9;
+    padding: 10px 12px;
   }
 }
 </style>

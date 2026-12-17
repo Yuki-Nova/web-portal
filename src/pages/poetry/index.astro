@@ -4,19 +4,18 @@ import PoetryWorkbench from '../../components/poetry/PoetryWorkbench.vue';
 import RhymeLookupDrawer from '../../components/poetry/RhymeLookupDrawer.vue';
 ---
 
-<BaseLayout title="填词 · yuki's stop" description="153 个词牌，平仄与韵脚校验" width="wide">
-  <div class="space-y-4">
-    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-3">
+<BaseLayout title="填词 · yuki's stop" description="153 个词牌，平仄与韵脚校验" width="wide" surface="workbench">
+  <div class="space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-4">
       <div>
-        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-0.5">
-          格律校勘
+        <div class="text-[11px] tabular text-[var(--accent)] tracking-[0.18em] mb-1">
+          PROSODY WORKBENCH · 153 词牌
         </div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.16em] m-0">
-          填词案头
+        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.12em] m-0">
+          填词工坊
         </h1>
       </div>
 
-      <!-- 韵书速查抽屉：就地 fixed，单独成岛 -->
       <RhymeLookupDrawer client:only="vue" />
     </div>
 

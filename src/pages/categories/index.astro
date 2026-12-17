@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { toChineseNumeral } from '../../utils/zh-numeral.js';
+import { POEM_THEMES, classifyPoemTheme } from '../../utils/poem-themes.js';
 
 const allPosts = await getCollection('blog');
 
@@ -18,39 +19,68 @@ allPosts.forEach((post) => {
 const sortedCategories = Object.keys(categoryMap).sort(
   (a, b) => categoryMap[b] - categoryMap[a]
 );
+
+const themeMap = new Map(POEM_THEMES.map((t) => [t.id, 0]));
+allPosts.forEach((p) => {
+  const t = classifyPoemTheme(p.data.title);
+  themeMap.set(t.id, (themeMap.get(t.id) || 0) + 1);
+});
 ---
 
-<BaseLayout title="分类 · yuki's stop" description="按体裁分类">
-  <div class="py-2 sm:py-4 max-w-[46rem] mx-auto">
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5 mb-8">
+<BaseLayout title="分类 · yuki's stop" description="按体裁与主题分类索引">
+  <div class="py-2 sm:py-4 max-w-[50rem] mx-auto space-y-8">
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5">
       <div>
-        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1.5">
-          部居索引
+        <div class="text-[11px] tabular text-[var(--accent)] tracking-[0.18em] mb-1.5">
+          GENRE & THEME INDEX
         </div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.14em]">
+        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.12em] m-0">
           分类
         </h1>
       </div>
       <div class="text-xs text-[var(--muted)] tabular">
-        {sortedCategories.length} 部 · {allPosts.length} 篇
+        {sortedCategories.length} 体裁 · {POEM_THEMES.length} 主题 · {allPosts.length} 篇
       </div>
     </header>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
-      {sortedCategories.map((cat, idx) => (
-        <a
-          href={`/categories/${encodeURIComponent(cat)}/`}
-          class="wenku-entry group flex items-baseline justify-between gap-3"
-        >
-          <span class="wenku-entry__title font-serif text-base flex items-baseline gap-2.5 min-w-0">
-            <span class="text-xs text-[var(--indigo)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
-            <span class="truncate group-hover:underline underline-offset-4 decoration-[var(--indigo)]">{cat}</span>
-          </span>
-          <span class="text-xs tabular text-[var(--muted)] flex-shrink-0">
-            {categoryMap[cat]} 篇
-          </span>
-        </a>
-      ))}
-    </div>
+    <section class="astro-card p-5 sm:p-6 space-y-3">
+      <h2 class="text-sm font-medium text-[var(--muted)] m-0">文体部居</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+        {sortedCategories.map((cat, idx) => (
+          <a
+            href={`/categories/${encodeURIComponent(cat)}/`}
+            class="wenku-entry group flex items-baseline justify-between gap-3"
+          >
+            <span class="wenku-entry__title font-serif text-base flex items-baseline gap-2.5 min-w-0">
+              <span class="text-xs text-[var(--accent)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
+              <span class="truncate">{cat}</span>
+            </span>
+            <span class="text-xs tabular text-[var(--muted)] flex-shrink-0">
+              {categoryMap[cat]} 篇
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="astro-card p-5 sm:p-6 space-y-3">
+      <h2 class="text-sm font-medium text-[var(--muted)] m-0">主题策展</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+        {POEM_THEMES.map((theme, idx) => (
+          <a
+            href={`/poems?theme=${encodeURIComponent(theme.id)}`}
+            class="wenku-entry group flex items-baseline justify-between gap-3"
+          >
+            <span class="wenku-entry__title font-serif text-base flex items-baseline gap-2.5 min-w-0">
+              <span class="text-xs text-[var(--seal-text)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
+              <span class="truncate">{theme.name}</span>
+            </span>
+            <span class="text-xs tabular text-[var(--muted)] flex-shrink-0">
+              {themeMap.get(theme.id) || 0} 篇
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
   </div>
 </BaseLayout>

@@ -20,7 +20,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 const progress = ref(0);
 const visible = ref(false);
 const stamping = ref(false);
-
 const percent = computed(() => Math.round(progress.value * 100));
 
 let frameId = 0;
@@ -47,12 +46,11 @@ function backToTop() {
     reduceMotion = false;
   }
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-
   stamping.value = true;
   window.clearTimeout(stampTimer);
   stampTimer = window.setTimeout(() => {
     stamping.value = false;
-  }, 300);
+  }, 280);
 }
 
 onMounted(() => {
@@ -82,11 +80,14 @@ onBeforeUnmount(() => {
   justify-content: center;
   overflow: hidden;
   border: 1px solid var(--seal-border);
-  border-radius: 0;
-  background-color: var(--surface);
+  border-radius: var(--r-seal);
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   opacity: 0;
-  transform: scale(1.08);
+  transform: scale(1.06);
   pointer-events: none;
   transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease), border-color var(--t-fast) var(--ease);
 }
@@ -122,9 +123,9 @@ onBeforeUnmount(() => {
 .reading-seal__glyph {
   position: relative;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--seal-text);
   user-select: none;
 }
@@ -135,7 +136,7 @@ onBeforeUnmount(() => {
 
 @keyframes reading-seal-press {
   0% { transform: scale(1); }
-  40% { transform: scale(0.91) translateY(1px); }
+  40% { transform: scale(0.9) translateY(1px); }
   100% { transform: scale(1); }
 }
 

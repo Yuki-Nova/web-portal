@@ -1,20 +1,12 @@
 /**
  * charClassifier.js — 多音字分类与候选提示
  *
- * 专门处理多音字的读音歧义：
- * - 从 tones.json 中识别标记为 "多音" 的字
- * - 提供候选读音列表
- * - 根据上下文邻字声调给出优先建议
+ * 直接复用 tonesClassic / tonesModern，避免运行时重复打包 tones.json。
  */
 
-import tones from '../data/tones.json'
+import tonesClassic from '../data/tones-classic.json'
+import tonesModern from '../data/tones-modern.json'
 
-/**
- * 已知的多音字候选读音映射
- * key: 字, value: [{reading, tone, meaning}]
- *
- * tone: "平" | "仄"
- */
 const MULTI_TONE_MAP = {
   '长': [
     { reading: 'cháng', tone: '平', meaning: '长短' },
@@ -90,47 +82,23 @@ const MULTI_TONE_MAP = {
   ]
 }
 
-/**
- * 检查某个字是否为多音字
- * @param {string} char
- * @returns {boolean}
- */
 export function isMultiTone(char) {
-  const record = tones[char]
-  return record === '多音' || record === '多' || !!MULTI_TONE_MAP[char]
+  const rec = tonesClassic[char] ?? tonesModern[char]
+  return rec === '多音' || rec === '多' || !!MULTI_TONE_MAP[char]
 }
 
-/**
- * 获取多音字的候选读音列表
- * @param {string} char
- * @returns {{reading: string, tone: string, meaning: string}[]}
- */
 export function getCandidates(char) {
   return MULTI_TONE_MAP[char] || []
 }
 
-/**
- * 根据上下文邻字声调，给出多音字的优先建议
- *
- * 启发式规则：
- * - 若邻字为仄声，多音字读平声可能性更高（平仄交替），反之亦然
- * - 默认返回第一个候选
- *
- * @param {string} char - 多音字
- * @param {string} prevTone - 前一字声调（可为 null）
- * @param {string} nextTone - 后一字声调（可为 null）
- * @returns {{reading: string, tone: string, meaning: string}|null}
- */
 export function suggestReading(char, prevTone, nextTone) {
   const candidates = MULTI_TONE_MAP[char]
   if (!candidates || candidates.length === 0) return null
 
-  // 只有平仄不同的候选才需要建议
-  const tones = candidates.map(c => c.tone)
-  const uniqueTones = [...new Set(tones)]
+  const candidateTones = candidates.map(c => c.tone)
+  const uniqueTones = [...new Set(candidateTones)]
   if (uniqueTones.length === 1) return candidates[0]
 
-  // 检查邻字声调：若前字为仄，倾向于选平（平仄交替）
   const neighborTone = prevTone || nextTone
   if (neighborTone === '仄') {
     const ping = candidates.find(c => c.tone === '平')
@@ -144,11 +112,6 @@ export function suggestReading(char, prevTone, nextTone) {
   return candidates[0]
 }
 
-/**
- * 批量获取文本中所有多音字的位置和候选
- * @param {string[][]} lineResults - analyzeText 的输出
- * @returns {{line: number, col: number, char: string, candidates: {reading: string, tone: string, meaning: string}[], suggested: {reading: string, tone: string, meaning: string}|null}[]}
- */
 export function findAllMultiTone(lineResults) {
   const results = []
   lineResults.forEach((line, li) => {

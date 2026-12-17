@@ -1,0 +1,94 @@
+---
+---
+<button
+  type="button"
+  data-snow-toggle
+  class="snow-toggle"
+  aria-pressed="true"
+  title="关闭飘雪"
+>
+  <svg
+    class="snow-toggle__icon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />
+    <path d="M12 6.6l2-2M12 6.6l-2-2M12 17.4l2 2M12 17.4l-2 2" />
+  </svg>
+  <span class="snow-toggle__label">飘雪</span>
+</button>
+
+<style>
+  .snow-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+  }
+  .snow-toggle:hover {
+    color: var(--accent);
+    border-color: var(--line);
+  }
+  .snow-toggle.is-on {
+    color: var(--accent);
+    border-color: var(--line);
+    background-color: var(--accent-soft);
+  }
+  .snow-toggle.is-paused {
+    opacity: 0.55;
+  }
+  .snow-toggle__icon {
+    width: 12px;
+    height: 12px;
+  }
+  .snow-toggle:not(.is-on) .snow-toggle__icon {
+    opacity: 0.5;
+  }
+</style>
+
+<script>
+  import { REDUCED_MOTION_QUERY, prefersReducedMotion, watchMedia } from '../scripts/motion.js';
+  import { setSnowEnabled, snowEnabled, subscribeSnow } from '../scripts/snow-state.js';
+
+  function updateButtons() {
+    const on = snowEnabled();
+    const paused = prefersReducedMotion();
+    document.querySelectorAll('[data-snow-toggle]').forEach((btn) => {
+      btn.classList.toggle('is-on', on);
+      btn.classList.toggle('is-paused', paused);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.setAttribute(
+        'title',
+        paused ? '系统已开启「减弱动效」，飘雪暂停' : on ? '关闭飘雪' : '开启飘雪'
+      );
+    });
+  }
+
+  if (!window.__shiroSnowToggleInit) {
+    window.__shiroSnowToggleInit = true;
+    subscribeSnow(updateButtons);
+    watchMedia(REDUCED_MOTION_QUERY, updateButtons);
+    document.addEventListener('click', (e) => {
+      const btn = e.target instanceof Element ? e.target.closest('[data-snow-toggle]') : null;
+      if (!btn) return;
+      setSnowEnabled(!snowEnabled());
+      updateButtons();
+    });
+  }
+
+  document.addEventListener('astro:page-load', updateButtons);
+  updateButtons();
+</script>

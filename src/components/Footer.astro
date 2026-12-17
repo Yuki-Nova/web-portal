@@ -1,15 +1,15 @@
 ---
-import SnowToggle from './SnowToggle.vue';
+import SnowToggle from './SnowToggle.astro';
 
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="relative mt-auto border-t border-[var(--line)] bg-[var(--bg)] py-8">
-  <div class="max-w-[74rem] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
-    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 font-serif">
-      <span>© {currentYear} yuki</span>
+<footer class="relative mt-auto border-t border-[var(--line)] bg-[var(--bg)]/85 pt-8 pb-20 sm:pb-14">
+  <div class="max-w-[78rem] mx-auto px-4 sm:px-6 sm:pl-20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
+    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1.5">
+      <span class="font-serif text-[var(--text)]/80">© {currentYear} yuki</span>
       <span aria-hidden="true">·</span>
-      <a href="/rss.xml" class="no-underline text-[var(--muted)] hover:text-[var(--indigo)] transition-colors">
+      <a href="/rss.xml" class="no-underline text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
         RSS
       </a>
       <span aria-hidden="true">·</span>
@@ -17,12 +17,12 @@ const currentYear = new Date().getFullYear();
         href="https://github.com/Yuki-Nova"
         target="_blank"
         rel="noopener noreferrer"
-        class="no-underline text-[var(--muted)] hover:text-[var(--indigo)] transition-colors"
+        class="no-underline text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
       >
         GitHub
       </a>
       <span aria-hidden="true">·</span>
-      <SnowToggle client:idle />
+      <SnowToggle />
     </div>
 
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tabular text-[11px] text-[var(--muted)]">
@@ -30,7 +30,7 @@ const currentYear = new Date().getFullYear();
         href="https://beian.mps.gov.cn/#/query/webSearch?code=41090002411116"
         target="_blank"
         rel="noreferrer"
-        class="inline-flex items-center gap-1 no-underline text-[var(--muted)] hover:text-[var(--indigo)] transition-colors"
+        class="inline-flex items-center gap-1 no-underline text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
       >
         <img src="/beian.png" alt="公安备案" class="w-3.5 h-3.5" />
         <span>豫公网安备41090002411116号</span>
@@ -40,7 +40,7 @@ const currentYear = new Date().getFullYear();
         href="https://beian.miit.gov.cn/"
         target="_blank"
         rel="noreferrer"
-        class="no-underline text-[var(--muted)] hover:text-[var(--indigo)] transition-colors"
+        class="no-underline text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
       >
         豫ICP备2026021381号-1
       </a>

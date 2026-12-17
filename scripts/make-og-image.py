@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
 """生成站点默认社交分享图 public/og-default.png（1200×630）。
 
-为什么是 Python：本项目工具链是 Node，但生成一次性静态图没必要引入 JS 图像依赖；
-本脚本**不是项目依赖**，只在需要重做这张图时手工跑一次，产物（PNG）才入库。
-
-依赖：Pillow（本机 DSH 自带运行时里有；也可 pip install pillow）
-用法：python scripts/make-og-image.py
-
-配色取自 src/styles/tokens.css：宣纸 #f9f8f5、墨 #1f2124、淡墨 #5c6370、
-最淡 #9ca3af、朱砂 #a61b29。字体用系统自带的华文楷体 + Georgia。
+配色取自「星轨雕版 · Nocturne Astrolabe」夜幕主场：
+深靛黑 #090e1a、暗玻 #111827、初雪白 #edf2f7、极光冰青 #5eead4、赤朱落印 #f06449。
 """
 from __future__ import annotations
 
@@ -17,19 +11,20 @@ from pathlib import Path
 
 try:
     from PIL import Image, ImageDraw, ImageFont
-except ImportError:  # pragma: no cover - 仅手工运行
+except ImportError:
     raise SystemExit("缺少 Pillow：pip install pillow")
 
 W, H = 1200, 630
-PAPER = (249, 248, 245)
-INK = (31, 33, 36)
-INK_MUTED = (92, 99, 112)
-INK_FAINT = (156, 163, 175)
-SEAL = (166, 27, 41)
-HAIRLINE = (232, 230, 225)
+BG = (9, 14, 26)
+SURFACE = (17, 24, 39)
+INK = (237, 242, 247)
+INK_MUTED = (148, 163, 184)
+ACCENT = (94, 234, 212)
+SEAL = (240, 100, 73)
+HAIRLINE = (42, 54, 79)
 
-FONT_KAI = r"C:\Windows\Fonts\STKAITI.TTF"
-FONT_SERIF = r"C:\Windows\Fonts\georgia.ttf"
+FONT_SERIF = r"C:\Windows\Fonts\NotoSerifSC-VF.ttf"
+FONT_SANS = r"C:\Windows\Fonts\NotoSansSC-VF.ttf"
 FONT_MONO = r"C:\Windows\Fonts\consola.ttf"
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "og-default.png"
@@ -43,47 +38,42 @@ def load(path: str, size: int, fallback: str) -> ImageFont.FreeTypeFont:
 
 
 def main() -> int:
-    img = Image.new("RGB", (W, H), PAPER)
+    img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 
-    # 内外两层细边框：仿宣纸上的界格
-    d.rectangle([0, 0, W - 1, H - 1], outline=HAIRLINE, width=2)
-    d.rectangle([26, 26, W - 27, H - 27], outline=HAIRLINE, width=1)
+    # 内框光学卡片 + 星轨虚线环
+    d.rounded_rectangle([32, 32, W - 33, H - 33], radius=16, fill=SURFACE, outline=HAIRLINE, width=2)
+    d.ellipse([760, -140, 1340, 440], outline=(30, 66, 78), width=2)
+    d.ellipse([830, -70, 1270, 370], outline=(42, 92, 98), width=1)
+    d.rectangle([32, 32, 240, 36], fill=ACCENT)
 
-    # 右下角极淡的「墨」字水印（与文章卡片同款处理）
-    watermark = load(FONT_KAI, 300, FONT_KAI)
-    d.text((W - 250, H - 300), "墨", font=watermark, fill=(240, 238, 233))
-
-    # 朱砂小印（与文章页脚同一枚「雪」印）
-    seal_size, seal_xy = 122, (958, 150)
+    # 赤朱方印「雪」
+    seal_size, seal_xy = 112, (966, 136)
     d.rounded_rectangle(
         [seal_xy[0], seal_xy[1], seal_xy[0] + seal_size, seal_xy[1] + seal_size],
-        radius=10,
+        radius=4,
         fill=SEAL,
     )
-    seal_font = load(FONT_KAI, 74, FONT_KAI)
+    seal_font = load(FONT_SERIF, 68, r"C:\Windows\Fonts\STSONG.TTF")
     d.text(
-        (seal_xy[0] + seal_size / 2, seal_xy[1] + seal_size / 2 + 6),
+        (seal_xy[0] + seal_size / 2, seal_xy[1] + seal_size / 2 + 2),
         "雪",
         font=seal_font,
-        fill=PAPER,
+        fill=(255, 250, 248),
         anchor="mm",
     )
 
-    # 主标题
-    d.text((86, 232), "yuki's stop", font=load(FONT_SERIF, 86, FONT_SERIF), fill=INK)
-
-    # 朱砂短线 + 副标题
-    d.rectangle([90, 358, 210, 362], fill=SEAL)
+    # 主标题与副标题
+    d.text((92, 212), "yuki's stop", font=load(FONT_SERIF, 88, r"C:\Windows\Fonts\georgia.ttf"), fill=INK)
+    d.rectangle([94, 344, 214, 348], fill=ACCENT)
     d.text(
-        (86, 396),
-        "诗词 · 照片与工具",
-        font=load(FONT_KAI, 40, FONT_KAI),
+        (92, 384),
+        "星轨雕版 · 诗词 · 填词工坊与影廊图录",
+        font=load(FONT_SANS, 34, r"C:\Windows\Fonts\msyh.ttc"),
         fill=INK_MUTED,
     )
 
-    # 左下角落款
-    d.text((88, H - 88), "yukinova.top", font=load(FONT_MONO, 22, FONT_MONO), fill=INK_FAINT)
+    d.text((94, H - 96), "yukinova.top", font=load(FONT_MONO, 22, FONT_MONO), fill=ACCENT)
 
     img.save(OUT, "PNG", optimize=True)
     print(f"已生成 {OUT} ({OUT.stat().st_size} bytes)")

@@ -8,7 +8,7 @@
       :active-line="activeLine"
     />
 
-    <!-- 多音字快速消歧条（当稿中存在多音字时显示，点击即可选读音，兼顾触屏与键盘） -->
+    <!-- 多音字快速消歧条（同时支持候选读音与直接定平/定仄） -->
     <div v-if="multiToneList.length" class="ide-multitone-bar">
       <span class="mt-label">多音酌定：</span>
       <div class="mt-chips">
@@ -22,14 +22,31 @@
               :key="ci"
               type="button"
               class="mt-btn"
-              :class="{ 'is-suggested': m.suggested?.tone === c.tone }"
+              :class="{ 'is-suggested': m.suggested?.tone === c.tone, 'is-chosen': m.chosenTone === c.tone }"
               :title="`${c.reading}（${c.tone}）${c.meaning || ''}`"
               @click="onCandidateSelect({ line: m.line, col: m.col, char: m.char, candidate: c })"
             >
               {{ c.reading }}·{{ c.tone }}
             </button>
           </template>
-          <span v-else class="mt-fallback">请根据上下文判断</span>
+          <template v-else>
+            <button
+              type="button"
+              class="mt-btn"
+              :class="{ 'is-chosen': m.chosenTone === '平' }"
+              @click="onCandidateSelect({ line: m.line, col: m.col, char: m.char, candidate: { tone: '平' } })"
+            >
+              平
+            </button>
+            <button
+              type="button"
+              class="mt-btn"
+              :class="{ 'is-chosen': m.chosenTone === '仄' }"
+              @click="onCandidateSelect({ line: m.line, col: m.col, char: m.char, candidate: { tone: '仄' } })"
+            >
+              仄
+            </button>
+          </template>
         </div>
       </div>
     </div>
@@ -40,18 +57,21 @@
         :errors="errors"
         :active-line="activeLine"
         :pattern="pattern"
+        :scroll-top="scrollPos.scrollTop"
         @select-line="jumpTo($event, 0)"
       />
 
       <div class="ide-code-area" ref="codeAreaRef">
         <EditorHighlightLayer
+          ref="highlightRef"
           :lines="displayLines"
           :match-results="matchResults"
           :rhyme-errors="rhymeErrorList"
           :active-line="activeLine"
           :active-col="activeCol"
           :pulse-pos="pulsePos"
-          @char-hover="onCharHover"
+          :scroll-top="scrollPos.scrollTop"
+          :scroll-left="scrollPos.scrollLeft"
         />
 
         <EditorTextarea
@@ -61,17 +81,26 @@
           :disabled="disabled"
           @update:model-value="onInput"
           @cursor-move="onCursorMove"
+          @scroll-sync="onScrollSync"
+          @pointer-hover="onPointerHover"
+          @pointer-leave="clearTooltipDelayed"
+          @pointer-click="onPointerClick"
         />
       </div>
     </div>
 
-    <EditorTooltip
-      :error="hoveredError"
-      :position="tooltipPos"
-      :multi-tone-candidates="hoveredCandidates?.candidates || null"
-      :suggested-tone="hoveredCandidates?.suggested?.tone || null"
-      @select="onCandidateSelect"
-    />
+    <div
+      @mouseenter="cancelTooltipClose"
+      @mouseleave="clearTooltipDelayed"
+    >
+      <EditorTooltip
+        :error="hoveredError"
+        :position="tooltipPos"
+        :multi-tone-candidates="hoveredCandidates?.candidates || null"
+        :suggested-tone="hoveredCandidates?.suggested?.tone || null"
+        @select="onCandidateSelect"
+      />
+    </div>
   </div>
 </template>
 
@@ -100,12 +129,15 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'char-click', 'cursor-move', 'candidate-select']);
 
 const textareaRef = ref(null);
+const highlightRef = ref(null);
 const codeAreaRef = ref(null);
 const activeLine = ref(0);
 const activeCol = ref(0);
+const scrollPos = ref({ scrollTop: 0, scrollLeft: 0 });
 const hoveredError = ref(null);
 const tooltipPos = ref({ x: 0, y: 0 });
 const hoveredCandidates = ref(null);
+let closeTimer = 0;
 
 const displayLines = computed(() => {
   const text = props.modelValue || '';
@@ -146,20 +178,62 @@ function onCursorMove(pos) {
   emit('cursor-move', pos);
 }
 
-function onCharHover(payload) {
-  if (payload.error) {
-    hoveredError.value = payload.error;
-    tooltipPos.value = { x: payload.x, y: payload.y };
-    if (payload.char && props.multiToneList) {
-      const found = props.multiToneList.find((m) => m.line === payload.line && m.col === payload.col);
-      hoveredCandidates.value = found || null;
-    } else {
-      hoveredCandidates.value = null;
-    }
+function onScrollSync(pos) {
+  scrollPos.value = pos;
+}
+
+function inspectAt(clientX, clientY) {
+  const hit = highlightRef.value?.hitTest?.(clientX, clientY);
+  if (!hit) {
+    clearTooltipDelayed();
+    return;
+  }
+  const r = hit.result;
+  const isRhymeBad = r.isRhyme && rhymeErrorList.value.some((e) => e.line === hit.line && e.col === hit.col);
+  if (
+    isRhymeBad ||
+    r.status === 'tone-error' ||
+    r.status === 'rhyme-warn' ||
+    r.status === 'multi-tone' ||
+    r.status === 'unknown'
+  ) {
+    cancelTooltipClose();
+    hoveredError.value = {
+      line: hit.line,
+      col: hit.col,
+      char: hit.char,
+      status: isRhymeBad ? 'rhyme-warn' : r.status,
+      expected: r.expected,
+      actual: r.actual,
+      isRhyme: r.isRhyme,
+      rhymeGroup: r.rhymeGroup,
+    };
+    tooltipPos.value = { x: hit.rect.right, y: hit.rect.top };
+    const found = props.multiToneList?.find((m) => m.line === hit.line && m.col === hit.col);
+    hoveredCandidates.value = found || null;
   } else {
+    clearTooltipDelayed();
+  }
+}
+
+function onPointerHover({ clientX, clientY }) {
+  inspectAt(clientX, clientY);
+}
+
+function onPointerClick({ clientX, clientY }) {
+  inspectAt(clientX, clientY);
+}
+
+function cancelTooltipClose() {
+  window.clearTimeout(closeTimer);
+}
+
+function clearTooltipDelayed() {
+  window.clearTimeout(closeTimer);
+  closeTimer = window.setTimeout(() => {
     hoveredError.value = null;
     hoveredCandidates.value = null;
-  }
+  }, 160);
 }
 
 function onCandidateSelect(payload) {
@@ -178,10 +252,9 @@ defineExpose({ jumpTo });
 <style scoped>
 .poetry-ide {
   background: var(--surface);
-  border-top: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line-strong);
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -197,15 +270,15 @@ defineExpose({ jumpTo });
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 6px 12px;
-  background: var(--indigo-soft);
+  padding: 8px 14px;
+  background: var(--accent-soft);
   border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
 
 .mt-label {
-  color: var(--indigo);
-  font-family: var(--font-display);
+  color: var(--accent);
+  font-weight: 500;
   flex-shrink: 0;
 }
 
@@ -224,7 +297,7 @@ defineExpose({ jumpTo });
 .mt-char {
   font-family: var(--font-poem);
   font-weight: 600;
-  color: var(--indigo);
+  color: var(--accent);
   cursor: pointer;
   margin-right: 2px;
 }
@@ -236,25 +309,32 @@ defineExpose({ jumpTo });
 }
 
 .mt-btn {
-  padding: 1px 6px;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 11px;
   cursor: pointer;
-  transition: border-color var(--t-fast) ease, color var(--t-fast) ease;
+  transition: border-color var(--t-fast) ease, color var(--t-fast) ease, background-color var(--t-fast) ease;
 }
 
 .mt-btn:hover,
 .mt-btn.is-suggested {
-  border-color: var(--indigo);
-  color: var(--indigo);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-.mt-fallback {
-  font-size: 11px;
-  color: var(--muted);
+.mt-btn.is-chosen {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #061217;
+  font-weight: 600;
+}
+
+:root[data-theme="light"] .mt-btn.is-chosen {
+  color: #ffffff;
 }
 
 .ide-editor-area {
@@ -277,24 +357,24 @@ defineExpose({ jumpTo });
     var(--rail-soft) 44px
   );
   background-size: 100% 44px;
-  background-position: 0 10px;
+  background-position: 0 12px;
 }
 
 @media (max-width: 640px) {
   .ide-editor-area {
     font-size: 16px;
-    line-height: 1.875;
-    min-height: 220px;
+    line-height: 1.9;
+    min-height: 240px;
   }
   .ide-code-area {
     background-image: linear-gradient(
       to bottom,
-      transparent 29px,
-      var(--rail-soft) 29px,
-      var(--rail-soft) 30px
+      transparent 29.4px,
+      var(--rail-soft) 29.4px,
+      var(--rail-soft) 30.4px
     );
-    background-size: 100% 30px;
-    background-position: 0 8px;
+    background-size: 100% 30.4px;
+    background-position: 0 10px;
   }
 }
 </style>

@@ -1,14 +1,12 @@
 <template>
-  <div class="highlight-layer">
-    <div v-for="(line, li) in lines" :key="li" class="hl-line">
+  <div ref="layerRef" class="highlight-layer">
+    <div v-for="(line, li) in lines" :key="li" class="hl-line" :data-line="li">
       <span
         v-for="(ch, ci) in [...line]"
         :key="`${li}-${ci}`"
         class="hl-char"
+        :data-col="ci"
         :class="charClass(li, ci)"
-        @mouseenter="onCharEnter($event, li, ci, ch)"
-        @mouseleave="onCharLeave"
-        @click="onCharClick(li, ci, ch)"
       >{{ ch }}</span>
       <span class="hl-newline">&#8203;</span>
     </div>
@@ -16,7 +14,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
   lines: { type: Array, default: () => [''] },
@@ -25,9 +23,21 @@ const props = defineProps({
   activeCol: { type: Number, default: 0 },
   rhymeErrors: { type: Array, default: () => [] },
   pulsePos: { type: Object, default: null },
+  scrollTop: { type: Number, default: 0 },
+  scrollLeft: { type: Number, default: 0 },
 });
 
-const emit = defineEmits(['char-hover', 'char-click']);
+const layerRef = ref(null);
+
+watch(
+  () => [props.scrollTop, props.scrollLeft],
+  ([st, sl]) => {
+    const el = layerRef.value;
+    if (!el) return;
+    el.scrollTop = st || 0;
+    el.scrollLeft = sl || 0;
+  }
+);
 
 const rhymeErrorSet = computed(() => {
   const set = new Set();
@@ -82,43 +92,40 @@ function charClass(li, ci) {
   }
 
   if (li === props.activeLine && ci === props.activeCol) cls.push('cursor');
-
   return cls;
 }
 
-function onCharEnter(e, li, ci, ch) {
-  const r = getResult(li, ci);
-  const payload = { line: li, col: ci, char: ch, x: e.clientX, y: e.clientY, error: null };
-  if (r && (r.status === 'tone-error' || r.status === 'rhyme-warn' || r.status === 'multi-tone')) {
-    payload.error = {
-      line: li,
-      col: ci,
-      char: ch,
-      status: r.status,
-      expected: r.expected,
-      actual: r.actual,
-      isRhyme: r.isRhyme,
-      rhymeGroup: r.rhymeGroup,
-    };
+/** 根据视口坐标命中对应的字符结果，供透明 textarea 穿透触发悬浮校勘提示 */
+function hitTest(clientX, clientY) {
+  const root = layerRef.value;
+  if (!root) return null;
+  const lineEls = root.querySelectorAll('.hl-line');
+  for (const lineEl of lineEls) {
+    const lr = lineEl.getBoundingClientRect();
+    if (clientY < lr.top || clientY > lr.bottom) continue;
+    const chars = lineEl.querySelectorAll('.hl-char');
+    for (const chEl of chars) {
+      const cr = chEl.getBoundingClientRect();
+      if (clientX >= cr.left && clientX <= cr.right && clientY >= cr.top && clientY <= cr.bottom) {
+        const li = Number(lineEl.dataset.line);
+        const ci = Number(chEl.dataset.col);
+        const r = getResult(li, ci);
+        if (!r) return null;
+        return { line: li, col: ci, char: r.char, result: r, rect: cr };
+      }
+    }
   }
-  emit('char-hover', payload);
+  return null;
 }
 
-function onCharLeave() {
-  emit('char-hover', { error: null });
-}
-
-function onCharClick(li, ci, ch) {
-  const r = getResult(li, ci);
-  emit('char-click', { line: li, col: ci, char: ch, ...(r || {}) });
-}
+defineExpose({ hitTest });
 </script>
 
 <style scoped>
 .highlight-layer {
   position: absolute;
   inset: 0;
-  padding: 10px 14px;
+  padding: 12px 16px;
   pointer-events: none;
   white-space: pre-wrap;
   word-break: break-all;
@@ -133,9 +140,8 @@ function onCharClick(li, ci, ch) {
   min-height: 44px;
 }
 
+/* 绝不改变 font-weight / padding / horizontal border，确保与 textarea 光标零像素错位 */
 .hl-char {
-  pointer-events: auto;
-  cursor: default;
   position: relative;
   color: var(--text);
 }
@@ -144,31 +150,25 @@ function onCharClick(li, ci, ch) {
   pointer-events: none;
 }
 
-/* 1. 平声 */
 .t-ping {
   color: var(--tone-ping);
 }
 
-/* 2. 仄声 */
 .t-ze {
   color: var(--tone-ze);
 }
 
-/* 3. 可平可仄（比仄更轻） */
 .t-ke {
-  opacity: 0.65;
+  opacity: 0.72;
 }
 
-/* 4. 韵脚（朱字 + 字底 2px 短线 + 极淡朱底） */
 .t-rhyme {
   color: var(--tone-rhyme);
   background: var(--tone-rhyme-bg);
-  border-bottom: 2px solid var(--seal);
-  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--seal);
   opacity: 1;
 }
 
-/* 5. 出律 / 出韵（朱字 + 波浪下划线） */
 .t-rhyme-err,
 .t-rhyme-out,
 .t-err {
@@ -180,32 +180,17 @@ function onCharClick(li, ci, ch) {
 .t-rhyme-err,
 .t-rhyme-out {
   background: var(--seal-soft);
-  font-weight: 700;
 }
 
-/* 6. 多音字（花青 + 点状下划线） */
 .t-multi {
   color: var(--tone-multi);
-  border-bottom: 1.5px dotted var(--indigo);
-  cursor: pointer;
+  box-shadow: inset 0 -1.5px 0 var(--accent-2);
 }
 
-/* 7. 未收录（霜色虚线方框 + 右上角「?」角标） */
 .t-unk {
   color: var(--tone-unknown);
-  border: 1px dashed var(--line-strong);
-  padding: 0 1px;
-}
-
-.t-unk::after {
-  content: '?';
-  position: absolute;
-  top: -4px;
-  right: -3px;
-  font-size: 9px;
-  line-height: 1;
-  font-family: var(--font-mono);
-  color: var(--indigo);
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -1px;
 }
 
 .t-skip {
@@ -213,11 +198,10 @@ function onCharClick(li, ci, ch) {
 }
 
 .cursor {
-  outline: 1px dashed var(--indigo);
+  outline: 1px dashed var(--accent);
   outline-offset: -1px;
 }
 
-/* 眉批定位联动闪烁 */
 .hl-pulse {
   animation: hl-char-pulse 0.7s ease 2;
 }
@@ -228,18 +212,18 @@ function onCharClick(li, ci, ch) {
   }
   50% {
     background: var(--seal);
-    color: var(--bg);
+    color: #fffaf8;
   }
 }
 
 @media (max-width: 640px) {
   .highlight-layer {
     font-size: 16px;
-    line-height: 1.875;
-    padding: 8px 10px;
+    line-height: 1.9;
+    padding: 10px 12px;
   }
   .hl-line {
-    min-height: 30px;
+    min-height: 30.4px;
   }
 }
 </style>

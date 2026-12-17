@@ -32,6 +32,7 @@ export function resolveFromScript(p) {
 export const DEFAULT_PATHS = {
   // 与历史行为等价：原脚本在项目根以 `../my-oss-gallery/...` 解析；
   // 改成锚定脚本位置后，需要多退一级（scripts/ → 项目根 → 上级工作区）。
+  snapshot: resolveFromScript('../../my-oss-gallery/docs/gallery-snapshot.json'),
   html: resolveFromScript('../../my-oss-gallery/docs/index.html'),
   categories: resolveFromScript('../../my-oss-gallery/categories.json'),
   out: path.join(projectRoot, 'public', 'gallery.json')
@@ -148,9 +149,14 @@ export function validateCategories(categories) {
   }
 }
 
-/** 读取 + 校验图片快照；失败即抛错（调用方负责不写文件） */
-export function loadGallerySource(htmlPath = DEFAULT_PATHS.html) {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+/** 读取 + 校验图片快照；优先读结构化 JSON，缺失时回退 HTML 抽取 */
+export function loadGallerySource(sourcePath = DEFAULT_PATHS.html) {
+  if (sourcePath === DEFAULT_PATHS.html && !process.env.GALLERY_HTML_PATH && fs.existsSync(DEFAULT_PATHS.snapshot)) {
+    const snap = JSON.parse(fs.readFileSync(DEFAULT_PATHS.snapshot, 'utf8'));
+    validateImages(snap);
+    return snap;
+  }
+  const html = fs.readFileSync(sourcePath, 'utf8');
   const images = extractGalleryData(html);
   validateImages(images);
   return images;

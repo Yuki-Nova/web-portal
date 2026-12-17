@@ -1,0 +1,39 @@
+---
+---
+<button
+  type="button"
+  data-search-trigger
+  class="inline-flex items-center gap-2 h-9 max-[720px]:w-11 max-[720px]:h-11 max-[720px]:justify-center px-2.5 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface)]/80 text-[var(--muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+  aria-label="打开命令面板与全站检索（Ctrl+K）"
+  title="命令面板与检索 (Ctrl/⌘ + K)"
+>
+  <svg
+    class="w-[15px] h-[15px] flex-shrink-0"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+  <span class="hidden md:inline text-xs">检索 / 指令</span>
+  <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] tabular rounded-[var(--r-sm)] border border-[var(--line)] bg-[var(--surface-2)] text-[var(--muted)]">
+    ⌘K
+  </kbd>
+</button>
+
+<script>
+  if (!window.__shiroSearchTriggerBound) {
+    window.__shiroSearchTriggerBound = true;
+    document.addEventListener('click', (e) => {
+      const btn = e.target instanceof Element ? e.target.closest('[data-search-trigger]') : null;
+      if (btn) {
+        window.dispatchEvent(new CustomEvent('shiro:open-search'));
+      }
+    });
+  }
+</script>

@@ -1,21 +1,22 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomePoemCard from '../components/HomePoemCard.vue';
+import HomeStage from '../components/HomeStage.vue';
+import HomeMetricalSandbox from '../components/HomeMetricalSandbox.vue';
 import quoteData from '../data/poem-quotes.json';
 import galleryData from '../../public/gallery.json';
 import playlistData from '../../public/playlist.json';
+import { POEM_THEMES, classifyPoemTheme, guessPatternForPoem } from '../utils/poem-themes.js';
+import { buildToneDots } from '../utils/tone-summary.js';
 
 const posts = await getCollection('blog');
 const postByTitle = new Map(posts.map((post) => [post.data.title, post]));
 
-// 统计体裁篇数
-let shiCount = 0;
-let ciCount = 0;
+// 统计各主题篇数与代表作品
+const themeCounts = new Map(POEM_THEMES.map((t) => [t.id, 0]));
 for (const p of posts) {
-  const cats = p.data.categories || [];
-  if (cats.includes('诗')) shiCount += 1;
-  if (cats.includes('词')) ciCount += 1;
+  const theme = classifyPoemTheme(p.data.title);
+  themeCounts.set(theme.id, (themeCounts.get(theme.id) || 0) + 1);
 }
 
 const formatShortDate = (d?: string | Date) => {
@@ -27,95 +28,220 @@ const formatShortDate = (d?: string | Date) => {
   });
 };
 
-// 从正文提取干净诗行（≤6 行且无图/标题时直接展示全诗，否则回落到金句）
 function extractDisplayLines(body?: string) {
   if (!body) return [];
-  const raw = body.trim();
-  if (/^##|!\[|```/m.test(raw)) return [];
+  const raw = body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim();
   const lines = raw
     .split(/\n+/)
     .map((l) => l.trim())
     .filter(Boolean);
   if (lines.length === 0 || lines.length > 6) return [];
-  if (lines.some((l) => l.length > 26)) return [];
+  if (lines.some((l) => l.length > 34)) return [];
   return lines;
 }
 
-const fortunePoems = quoteData.reduce((list, item) => {
+// 仅筛选精简高质感诗笺传入首页 Stage（避免把 81 篇全量数据内联进 index.html）
+const allQuotes = quoteData.reduce((list, item) => {
   const post = postByTitle.get(item.title);
-  if (!post) {
-    console.warn(`[index] 金句条目在 src/content/blog/ 里找不到同名文章，已跳过：${item.title}`);
-    return list;
-  }
+  if (!post) return list;
   const slug = post.id.replace(/\.md$/, '');
-  const genre = post.data.tags?.[0] || post.data.categories?.[0] || '';
+  const tags = post.data.tags || [];
+  const cats = post.data.categories || [];
+  const lines = extractDisplayLines(post.body);
+  const theme = classifyPoemTheme(item.title);
+  const patternHint = guessPatternForPoem(item.title, tags);
+  const dotInput = lines.length ? lines : String(item.quote || '').split(/\n+/).filter(Boolean);
+
   list.push({
     title: item.title,
     quote: item.quote,
     slug,
     date: formatShortDate(post.data.date),
-    genre,
-    lines: extractDisplayLines(post.body),
+    genre: tags[0] || cats[0] || '',
+    themeName: theme.name,
+    patternId: patternHint.id,
+    lines,
+    toneDots: buildToneDots(dotInput, cats.includes('词') ? 'cilin' : 'pingshui'),
   });
   return list;
 }, []);
 
-const galleryCount = Array.isArray(galleryData) ? galleryData.length : 0;
+// 优先纳入跨维代表作（星海/型月/纪游/史咏），控制在 18 首以保持首页 HTML 轻量化
+const prioritized = new Set([
+  '永遇乐.voyager_01',
+  '浣溪沙.苍崎青子',
+  '鹧鸪天.久远寺有珠',
+  'Emiya',
+  'Ginka',
+  '芙莉莲',
+  '水龙吟 过建康赏心亭',
+  '贺新郎·姑苏行迹',
+  '与紫煜同游金陵别赋',
+  '渔家傲.稼轩',
+  '渔家傲.苏联',
+  '加沙',
+  '夜自习',
+  '临考',
+  '元夜.不得假',
+  '一剪梅',
+  '水调歌头.寄子旭',
+  'Eden',
+]);
+const stagePoems = [
+  ...allQuotes.filter((p) => prioritized.has(p.title)),
+  ...allQuotes.filter((p) => !prioritized.has(p.title)),
+].slice(0, 18);
+
+// 影廊精选预览条（优先挑选已分类且无 20MiB 原图超限的图片）
+const galleryList = Array.isArray(galleryData) ? galleryData : [];
+const galleryCount = galleryList.length;
+const featuredGallery = galleryList
+  .filter((img) => img.category && img.category !== '未分类' && img.thumb !== img.url)
+  .slice(0, 6);
+
 const trackCount = playlistData?.trackCount || playlistData?.tracks?.length || 0;
+
+const latestPosts = [...posts]
+  .sort((a, b) => {
+    const da = a.data.date ? new Date(a.data.date).getTime() : 0;
+    const db = b.data.date ? new Date(b.data.date).getTime() : 0;
+    return db - da;
+  })
+  .slice(0, 5)
+  .map((p) => ({
+    title: p.data.title,
+    slug: p.id.replace(/\.md$/, ''),
+    genre: p.data.tags?.[0] || p.data.categories?.[0] || '',
+    theme: classifyPoemTheme(p.data.title).name,
+  }));
 ---
 
-<BaseLayout title="yuki's stop" description="诗词、填词案头与影廊图录" width="home">
-  <div class="py-4 sm:py-8">
-    <div class="grid grid-cols-1 min-[901px]:grid-cols-[1fr_290px] gap-10 lg:gap-12 items-center">
-      <!-- 左：竖排今日一签 -->
-      <HomePoemCard client:load poems={fortunePoems} />
+<BaseLayout title="yuki's stop · 星轨雕版诗阁" description="诗词、153词牌声律工坊与影廊图录" width="home">
+  <div class="space-y-8 sm:space-y-10">
+    <!-- 1. 首屏：时空星笺台 -->
+    <HomeStage client:load poems={stagePoems} />
 
-      <!-- 右：清峻文库索引目录 -->
-      <aside class="flex flex-col justify-between self-stretch py-1">
-        <div>
-          <div class="flex items-baseline justify-between mb-3">
-            <span class="text-xs font-serif tracking-[0.18em] text-[var(--muted)]">
-              索引 · Index
-            </span>
-            <span class="text-[11px] tabular text-[var(--muted)]">
-              {posts.length} 篇
-            </span>
+    <!-- 2. Bento 策展矩阵 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5" aria-label="站内核心策展">
+      <!-- 五大主题诗选（7 列） -->
+      <div class="lg:col-span-7 astro-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <div class="flex items-baseline justify-between gap-3">
+          <div>
+            <div class="text-[11px] tabular text-[var(--accent)] mb-1">CURATED ARCHIVES · {posts.length} 篇</div>
+            <h2 class="text-lg font-serif font-semibold text-[var(--text)] m-0">主题诗选</h2>
           </div>
-
-          <nav aria-label="站内核心入口">
-            <a href="/poetry" class="wenku-entry group">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold">填词案头</span>
-                <span class="text-xs tabular text-[var(--muted)]">153 词牌 · 3 韵书</span>
-              </div>
-              <div class="text-xs text-[var(--muted)] mt-1">逐字平仄 · 圈点格律</div>
-            </a>
-
-            <a href="/images" class="wenku-entry group">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold">影廊图录</span>
-                <span class="text-xs tabular text-[var(--muted)]">{galleryCount} 幅</span>
-              </div>
-              <div class="text-xs text-[var(--muted)] mt-1">插画与经行摄影归档</div>
-            </a>
-
-            <a href="/archives" class="wenku-entry group border-b border-[var(--line)]">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold">历年诗存</span>
-                <span class="text-xs tabular text-[var(--muted)]">诗 {shiCount} · 词 {ciCount}</span>
-              </div>
-              <div class="text-xs text-[var(--muted)] mt-1">按年编次 · 分类与标签</div>
-            </a>
-          </nav>
-        </div>
-
-        <div class="mt-8 pt-4 flex items-center justify-between text-xs text-[var(--muted)]">
-          <a href="/poems" class="font-serif text-[var(--indigo)] hover:underline no-underline">
-            展阅全部诗词墙 →
+          <a href="/poems" class="text-xs text-[var(--accent)] hover:underline no-underline">
+            全部诗作 →
           </a>
-          <span class="tabular">歌单 {trackCount} 首</span>
         </div>
-      </aside>
-    </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {POEM_THEMES.map((theme) => (
+            <a
+              href={`/poems?theme=${encodeURIComponent(theme.id)}`}
+              class="group p-3.5 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)]/55 hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors no-underline flex flex-col justify-between gap-1.5"
+            >
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="font-serif font-semibold text-sm text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                  {theme.name}
+                </span>
+                <span class="text-[11px] tabular text-[var(--muted)]">
+                  {themeCounts.get(theme.id) || 0} 首
+                </span>
+              </div>
+              <p class="text-xs text-[var(--muted)] m-0 line-clamp-1">
+                {theme.subtitle}
+              </p>
+            </a>
+          ))}
+
+          <!-- 历年归档入口补齐第 6 格 -->
+          <a
+            href="/archives"
+            class="group p-3.5 rounded-[var(--r-md)] border border-dashed border-[var(--line-strong)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors no-underline flex flex-col justify-between gap-1.5"
+          >
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="font-serif font-semibold text-sm text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                编年与分类总目
+              </span>
+              <span class="text-[11px] tabular text-[var(--accent)]">→</span>
+            </div>
+            <p class="text-xs text-[var(--muted)] m-0">
+              按年份、体裁与标签索引全部藏诗
+            </p>
+          </a>
+        </div>
+      </div>
+
+      <!-- 一秒试格律微沙盒（5 列） -->
+      <div class="lg:col-span-5">
+        <HomeMetricalSandbox client:visible />
+      </div>
+
+      <!-- 影廊精选横幅（8 列） -->
+      <div class="lg:col-span-8 astro-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <div class="flex items-baseline justify-between gap-3">
+          <div>
+            <div class="text-[11px] tabular text-[var(--accent-2)] mb-1">GALLERY · {galleryCount} 幅</div>
+            <h2 class="text-lg font-serif font-semibold text-[var(--text)] m-0">影廊图录</h2>
+          </div>
+          <a href="/images" class="text-xs text-[var(--accent)] hover:underline no-underline">
+            进入原比例影廊 →
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+          {featuredGallery.map((img) => (
+            <a
+              href={`/images?cat=${encodeURIComponent(img.category)}`}
+              class="group relative aspect-[3/4] overflow-hidden rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] block"
+              title={`${img.category} · ${img.name}`}
+            >
+              <img
+                src={img.thumb}
+                alt={img.category}
+                loading="lazy"
+                class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+              />
+              <span class="absolute inset-x-0 bottom-0 px-1.5 py-1 text-[10px] bg-black/65 text-white/90 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                {img.category}
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- 近期笔录与星海歌单（4 列） -->
+      <div class="lg:col-span-4 astro-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 class="text-base font-serif font-semibold text-[var(--text)] m-0">近作案头</h2>
+          <button
+            type="button"
+            onclick="window.dispatchEvent(new CustomEvent('shiro:open-player'))"
+            class="text-[11px] tabular px-2.5 py-1 rounded-[var(--r-pill)] border border-[var(--line)] bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+          >
+            ♪ 歌单 {trackCount} 首
+          </button>
+        </div>
+
+        <ul class="list-none m-0 p-0 divide-y divide-[var(--line)]">
+          {latestPosts.map((p) => (
+            <li>
+              <a
+                href={`/posts/${encodeURIComponent(p.slug)}`}
+                class="py-2 flex items-baseline justify-between gap-3 text-sm no-underline group"
+              >
+                <span class="font-poem text-[var(--text)] group-hover:text-[var(--accent)] transition-colors truncate">
+                  {p.title}
+                </span>
+                <span class="text-[11px] text-[var(--muted)] flex-shrink-0">
+                  {p.genre || p.theme}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   </div>
 </BaseLayout>
