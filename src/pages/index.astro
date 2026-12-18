@@ -12,10 +12,12 @@ const postByTitle = new Map(posts.map((post) => [post.data.title, post]));
 // 统计体裁篇数
 let shiCount = 0;
 let ciCount = 0;
+let essayCount = 0;
 for (const p of posts) {
   const cats = p.data.categories || [];
   if (cats.includes('诗')) shiCount += 1;
   if (cats.includes('词')) ciCount += 1;
+  if (cats.includes('随笔')) essayCount += 1;
 }
 
 const formatShortDate = (d?: string | Date) => {
@@ -102,7 +104,7 @@ const trackCount = playlistData?.trackCount || playlistData?.tracks?.length || 0
             <a href="/archives" class="wenku-entry group border-b border-[var(--line)]">
               <div class="flex items-baseline justify-between gap-2">
                 <span class="wenku-entry__title font-serif text-[15px] font-semibold">历年诗存</span>
-                <span class="text-xs tabular text-[var(--muted)]">诗 {shiCount} · 词 {ciCount}</span>
+                <span class="text-xs tabular text-[var(--muted)]">诗 {shiCount} · 词 {ciCount}{essayCount > 0 ? ` · 随笔 ${essayCount}` : ''}</span>
               </div>
               <div class="text-xs text-[var(--muted)] mt-1">按年编次 · 分类与标签</div>
             </a>

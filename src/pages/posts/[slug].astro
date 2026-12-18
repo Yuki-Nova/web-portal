@@ -50,6 +50,7 @@ const showToc = tocItems.length >= 3;
 
 const poemGroups = splitPoemGroups(post.body);
 const marginalia = buildPostMarginalia(post);
+const isEssay = (post.data.categories || []).includes('随笔');
 
 // 界行只用于纯诗行，不用于含小节标题、图片或长散文段落的文章
 const rawBody = (post.body || '').trim();
@@ -71,10 +72,10 @@ const isPurePoem = !hasRichBlocks && maxParaLen > 0 && maxParaLen <= 90;
       <aside class="lg:sticky lg:top-20 space-y-5 text-xs">
         <div class="pb-3 border-b border-[var(--line)]">
           <a
-            href="/poems"
+            href={isEssay ? '/archives' : '/poems'}
             class="inline-flex items-center gap-1.5 font-serif text-[var(--muted)] hover:text-[var(--indigo)] transition-colors no-underline"
           >
-            <span>← 返回诗词墙</span>
+            <span>{isEssay ? '← 返回归档' : '← 返回诗词墙'}</span>
           </a>
         </div>
 
@@ -185,14 +186,16 @@ const isPurePoem = !hasRichBlocks && maxParaLen > 0 && maxParaLen <= 90;
           </footer>
         </article>
 
-        <!-- 笺纸卡片导出 -->
-        <PoemCardExport
-          client:visible
-          title={post.data.title}
-          groups={poemGroups}
-          date={formatDate(post.data.date)}
-          tags={post.data.tags ?? []}
-        />
+        <!-- 笺纸卡片导出（随笔不展示） -->
+        {!isEssay && (
+          <PoemCardExport
+            client:visible
+            title={post.data.title}
+            groups={poemGroups}
+            date={formatDate(post.data.date)}
+            tags={post.data.tags ?? []}
+          />
+        )}
 
         <!-- 上一篇（更早）/ 下一篇（更新） -->
         {(prev || next) && (

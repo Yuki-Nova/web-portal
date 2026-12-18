@@ -97,6 +97,34 @@ describe('syncPoetryWall：输出结构', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('分类包含「随笔」的文章不写入诗词墙', () => {
+    const dir = makeDir();
+    const blog = path.join(dir, 'blog');
+    const target = path.join(dir, 'poetry-wall.json');
+    fs.mkdirSync(blog);
+    try {
+      fs.writeFileSync(
+        path.join(blog, '诗作.md'),
+        "---\ntitle: 诗作\ndate: '2026-12-01 10:00:00'\ncategories:\n  - 诗\n---\n\n山色\n",
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(blog, '随笔篇.md'),
+        "---\ntitle: 随笔篇\ndate: '2026-12-18 14:00:00'\ncategories:\n  - 随笔\ntags:\n  - 随笔\n---\n\n一段随笔正文\n",
+        'utf8'
+      );
+
+      const result = syncPoetryWall({ blogDir: blog, targetJson: target });
+      expect(result).toEqual({ count: 1 });
+
+      const poems = JSON.parse(fs.readFileSync(target, 'utf8'));
+      expect(poems.map((p) => p.title)).toEqual(['诗作']);
+    } finally {
+      process.exitCode = 0;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('syncPoetryWall：钉死真实仓库产出', () => {

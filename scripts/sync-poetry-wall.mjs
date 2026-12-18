@@ -117,6 +117,7 @@ export function syncPoetryWall({ blogDir: blogDirOpt, targetJson: targetJsonOpt 
     const slug = file.replace(/\.md$/, '').replace(/\s+/g, '-');
     const date = formatDate(data.date);
     const categories = Array.isArray(data.categories) ? data.categories : [];
+    if (categories.includes('随笔')) continue;
     const tags = Array.isArray(data.tags) ? data.tags : [];
     const content = formatPoemContent(body);
 
