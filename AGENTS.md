@@ -201,10 +201,10 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
 **硬规则**
 
 1. 脚本在步骤 1 保证每次发布都有可回滚基线；未提供 `-Message` 时会自动提取变更文章标题（如“更新博文《xxx》”），亦可显式传 `-Message`。
-2. 产物断言不可绕过：必备文件（`index.html`/`404.html`/`search-index.json`/`gallery.json`/`cipai.json`/`playlist.json`/`rss.xml`/`robots.txt`/`sitemap-index.xml`/`og-default.png`，共 10 项，见 `$required` 第 239–240 行）存在、`dist/posts/` 文章页数 == `src/content/blog/*.md` 篇数、html 数 ≥ 100。构建不完整必须拦下，不许上传。**新增前端入口时同步把文件名加进 `publish.ps1` 的 `$required` 与线上 curl 校验表**（2026-10-06 随 SEO/RSS、2026-10-10 随歌单补齐）。
+2. 产物断言不可绕过：必备文件（`index.html`/`404.html`/`search-index.json`/`gallery.json`/`cipai.json`/`playlist.json`/`rss.xml`/`robots.txt`/`sitemap-index.xml`/`og-default.png`/`tone-quick.json`/`poems-index.json`/`cipai-index.json`，共 13 项，见 `$required` 第 240–242 行）存在、`dist/posts/` 文章页数 == `src/content/blog/*.md` 篇数、html 数 ≥ 100。构建不完整必须拦下，不许上传。**新增前端入口时同步把文件名加进 `publish.ps1` 的 `$required` 与线上 curl 校验表**（2026-10-06 随 SEO/RSS、2026-10-10 随歌单、2026-12-17 随改版三个按需端点补齐）。
 3. 落位后有完整性门禁：远端 `REMOTE_MISSING` 必须为 0，否则中止。
 4. `-Prune`（删远端多余文件）**默认关闭**，开启前先看脚本打印的待删清单并确认。当前站点根无不可变属性文件，逻辑上安全。
-5. 发布后脚本会 curl 校验 **10 条固定 URL + 最新一篇（共 11 条，含中文 slug）** 并比对线上/本地 `search-index.json` 字节数；出现 BAD 不自动回滚，按摘要里的回滚命令处理。
+5. 发布后脚本会 curl 校验 **13 条固定 URL + 最新一篇（共 14 条，含中文 slug）** 并比对线上/本地 `search-index.json` 字节数；出现 BAD 不自动回滚，按摘要里的回滚命令处理。
 6. **博文与诗词唯一事实源**：新文章直接写 `src/content/blog/<标题>.md`，可用 `npm run new "标题"` 脚手架创建。`src/data/poetry-wall.json` 已改为构建期与发布期由 `scripts/sync-poetry-wall.mjs` 自动同步，**禁止手工编辑该 JSON 文件**。发布执行 `npm run pub`（即 `pwsh -NoProfile -File scripts\publish.ps1`）一键提交、同步、构建、部署与校验。
 7. **诗词墙跳转 slug 的唯一权威源是内容集合的 `post.id`**：`src/pages/poems/index.astro` 在构建期用 `getCollection('blog')` 按标题映射后注入岛的 props。**禁止用文件名或标题推导 slug** —— Astro 的 glob loader 会小写化 ASCII 并删掉 `.`/`·`/`，` 等标点（`Eden.md` → `eden`、`永遇乐.voyager_01.md` → `永遇乐voyager_01`）。2026-10-04 曾用「空格换短横线」的近似算法，导致诗词墙 **39/81 个链接 404**。改动此处后，务必比对 `dist/poems/index.html` 的 props 里所有 slug 与 `dist/posts/` 的目录名（应 81/81 命中）。
 
@@ -330,7 +330,7 @@ Astro 岛内使用 Vue 的 `<Teleport>` 会在 hydration 时破坏宿主 DOM（�
    返回含 `fee`）→ 按 `trackIds` 原顺序组装。`declaredCount` 与实际条数不等即说明有歌下架/无版权。
 
 **发布门禁**：`playlist.json` 是运行时会 fetch 的 dist 根级文件，已加入 `scripts/publish.ps1` 的
-`$required`（第 240 行）与线上 curl 校验表（第 427 行）。改完照例复核 BOM 与 PS 5.1 解析 ——
+`$required`（第 240–242 行）与线上 curl 校验表（第 429–432 行）。改完照例复核 BOM 与 PS 5.1 解析 ——
 本轮**再次踩到「程序化改写吃掉 BOM」**（改后前三字节变成 `60,35,10`），回补为 `239,187,191` 后
 `Parser::ParseFile` 通过。
 
