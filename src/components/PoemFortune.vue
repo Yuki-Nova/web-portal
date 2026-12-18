@@ -33,7 +33,7 @@
       :data-title="current ? current.title : ''"
     >
       <div class="fortune-panel__head">
-        <span class="w-1.5 h-1.5 rounded-full bg-seal"></span>
+        <span class="w-1.5 h-1.5 bg-seal"></span>
         <span>拈阄 · 诗签</span>
         <button
           type="button"
@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
 .fortune-trigger {
   position: fixed;
   right: 1.25rem;
-  bottom: 1.5rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   width: 44px;
   height: 44px;
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
 .fortune-panel {
   position: absolute;
   right: 1.25rem;
-  bottom: 5.25rem;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   width: 19rem;
   max-width: calc(100vw - 2rem);
   padding: 1rem 1.15rem 0.9rem;
@@ -260,15 +260,26 @@ onBeforeUnmount(() => {
 
 .fortune-panel__close {
   margin-left: auto;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--color-ink-faint);
   background: none;
   border: none;
   cursor: pointer;
-  border-radius: 3px;
+  border-radius: 0;
+}
+
+@media (max-width: 639px) {
+  .fortune-panel__close {
+    width: 32px;
+    height: 32px;
+    font-size: 1.1rem;
+  }
 }
 
 .fortune-panel__close:hover {
@@ -290,7 +301,7 @@ onBeforeUnmount(() => {
   height: 1.5rem;
   margin-bottom: 0.7rem;
   border: 1px solid var(--color-seal-border);
-  border-radius: 3px;
+  border-radius: 0;
   background-color: var(--color-seal-soft);
   color: var(--color-seal);
   font-family: var(--font-serif);
@@ -299,7 +310,7 @@ onBeforeUnmount(() => {
 
 .fortune-panel__quote {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-poem);
   font-size: 1rem;
   line-height: 1.9;
   letter-spacing: 0.04em;
@@ -325,7 +336,7 @@ onBeforeUnmount(() => {
   flex: 1 1 auto;
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--color-border);
-  border-radius: 5px;
+  border-radius: 0;
   background-color: transparent;
   color: var(--color-ink-muted);
   font-family: var(--font-serif);

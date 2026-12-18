@@ -1,123 +1,90 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomePoemCard from '../components/HomePoemCard.vue';
+import PoemFortune from '../components/PoemFortune.vue';
 import quoteData from '../data/poem-quotes.json';
 import galleryData from '../../public/gallery.json';
-import playlistData from '../../public/playlist.json';
 
 const posts = await getCollection('blog');
-const postByTitle = new Map(posts.map((post) => [post.data.title, post]));
 
-// 统计体裁篇数
-let shiCount = 0;
-let ciCount = 0;
 let essayCount = 0;
 for (const p of posts) {
-  const cats = p.data.categories || [];
-  if (cats.includes('诗')) shiCount += 1;
-  if (cats.includes('词')) ciCount += 1;
-  if (cats.includes('随笔')) essayCount += 1;
+  if ((p.data.categories || []).includes('随笔')) {
+    essayCount += 1;
+  }
 }
+const poemCount = posts.length - essayCount;
+const galleryCount = Array.isArray(galleryData) ? galleryData.length : 0;
 
-const formatShortDate = (d?: string | Date) => {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-};
+// 6 张门户入口卡（禁止加入 bookswich 入口）
+const entries = [
+  { label: '诗词', desc: `${poemCount} 首诗作`, href: '/poems' },
+  { label: '随笔', desc: `${essayCount} 篇随笔`, href: `/categories/${encodeURIComponent('随笔')}/` },
+  { label: '填词', desc: '153 个词牌 · 3 韵书', href: '/poetry' },
+  { label: '影廊', desc: `${galleryCount} 幅照片与插画`, href: '/images' },
+  { label: '归档', desc: `共 ${posts.length} 篇 · 按年编次`, href: '/archives' },
+  { label: 'GitHub', desc: '源码与项目', href: 'https://github.com/Yuki-Nova', external: true },
+];
 
-// 从正文提取干净诗行（≤6 行且无图/标题时直接展示全诗，否则回落到金句）
-function extractDisplayLines(body?: string) {
-  if (!body) return [];
-  const raw = body.trim();
-  if (/^##|!\[|```/m.test(raw)) return [];
-  const lines = raw
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length === 0 || lines.length > 6) return [];
-  if (lines.some((l) => l.length > 26)) return [];
-  return lines;
-}
+/**
+ * 抽诗签数据（AGENTS.md 硬规则 7）：
+ * slug 必须取内容集合的真实 id，不可由文件名或标题近似推导。
+ */
+const slugByTitle = new Map(
+  posts.map((post) => [post.data.title, post.id.replace(/\.md$/, '')])
+);
 
 const fortunePoems = quoteData.reduce((list, item) => {
-  const post = postByTitle.get(item.title);
-  if (!post) {
+  const slug = slugByTitle.get(item.title);
+  if (!slug) {
     console.warn(`[index] 金句条目在 src/content/blog/ 里找不到同名文章，已跳过：${item.title}`);
     return list;
   }
-  const slug = post.id.replace(/\.md$/, '');
-  const genre = post.data.tags?.[0] || post.data.categories?.[0] || '';
-  list.push({
-    title: item.title,
-    quote: item.quote,
-    slug,
-    date: formatShortDate(post.data.date),
-    genre,
-    lines: extractDisplayLines(post.body),
-  });
+  list.push({ title: item.title, quote: item.quote, slug });
   return list;
 }, []);
-
-const galleryCount = Array.isArray(galleryData) ? galleryData.length : 0;
-const trackCount = playlistData?.trackCount || playlistData?.tracks?.length || 0;
 ---
 
-<BaseLayout title="yuki's stop" description="诗词、填词案头与影廊图录" width="home">
-  <div class="py-2 sm:py-8">
-    <div class="grid grid-cols-1 min-[901px]:grid-cols-[1fr_290px] gap-6 sm:gap-10 lg:gap-12 items-center">
-      <!-- 左：竖排今日一签 -->
-      <HomePoemCard client:load poems={fortunePoems} />
+<BaseLayout title="Yuki-Nova · 个人名片" description="Yuki-Nova" width="home">
+  <div class="flex flex-col items-center text-center py-4 sm:py-12 animate-fade-in">
+    <!-- 圆头像 -->
+    <div class="relative mb-5 group">
+      <img
+        src="https://github.com/Yuki-Nova.png"
+        alt="Yuki-Nova"
+        class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border border-[var(--line-strong)] bg-[var(--surface-2)] transition-transform duration-500 group-hover:scale-105"
+        loading="eager"
+      />
+    </div>
 
-      <!-- 右：清峻文库索引目录 -->
-      <aside class="flex flex-col justify-between self-stretch py-1">
-        <div>
-          <div class="flex items-baseline justify-between mb-3">
-            <span class="text-xs font-serif tracking-[0.18em] text-[var(--muted)]">
-              索引 · Index
-            </span>
-            <span class="text-[11px] tabular text-[var(--muted)]">
-              {posts.length} 篇
-            </span>
+    <!-- 名号与自述 -->
+    <h1 class="text-2xl sm:text-4xl font-serif font-semibold text-[var(--text)] tracking-[0.14em] sm:tracking-widest mb-2">
+      Yuki-Nova
+    </h1>
+    <p class="text-xs sm:text-sm font-sans text-[var(--muted)] tracking-wider mb-8 sm:mb-10 max-w-md px-2">
+      Software Developer · Classical Poet · Photography Enthusiast
+    </p>
+
+    <!-- 门户入口卡片 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 w-full max-w-3xl text-left">
+      {entries.map((entry) => (
+        <a
+          href={entry.href}
+          target={entry.external ? '_blank' : undefined}
+          rel={entry.external ? 'noopener noreferrer' : undefined}
+          class="paper-card p-4 sm:p-5 no-underline group"
+          data-tilt
+        >
+          <div class="font-serif font-semibold text-sm text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors flex items-center justify-between gap-2">
+            <span>{entry.label}</span>
+            <span class="text-[var(--muted)] group-hover:text-[var(--indigo)] group-hover:translate-x-0.5 transition-all text-xs">→</span>
           </div>
-
-          <nav aria-label="站内核心入口">
-            <a href="/poetry" class="wenku-entry group">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold shrink-0">填词案头</span>
-                <span class="text-xs tabular text-[var(--muted)]">153 词牌 · 3 韵书</span>
-              </div>
-              <div class="text-xs text-[var(--muted)] mt-1">逐字平仄 · 圈点格律</div>
-            </a>
-
-            <a href="/images" class="wenku-entry group">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold shrink-0">影廊图录</span>
-                <span class="text-xs tabular text-[var(--muted)]">{galleryCount} 幅</span>
-              </div>
-              <div class="text-xs text-[var(--muted)] mt-1">插画与经行摄影归档</div>
-            </a>
-
-            <a href="/archives" class="wenku-entry group border-b border-[var(--line)]">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold shrink-0">历年诗存</span>
-                <span class="text-xs tabular text-[var(--muted)]">诗 {shiCount} · 词 {ciCount}{essayCount > 0 ? ` · 随笔 ${essayCount}` : ''}</span>
-              </div>
-              <div class="text-xs text-[var(--muted)] mt-1">按年编次 · 分类与标签</div>
-            </a>
-          </nav>
-        </div>
-
-        <div class="mt-6 sm:mt-8 pt-4 flex items-center justify-between text-xs text-[var(--muted)]">
-          <a href="/poems" class="font-serif text-[var(--indigo)] hover:underline no-underline">
-            展阅全部诗词墙 →
-          </a>
-          <span class="tabular">歌单 {trackCount} 首</span>
-        </div>
-      </aside>
+          <p class="text-[11px] font-serif text-[var(--muted)] mt-1 mb-0">{entry.desc}</p>
+        </a>
+      ))}
     </div>
   </div>
+
+  <!-- 拈阄·抽诗签：置于 animate-fade-in 容器之外，避免 transform 影响 fixed 定位 -->
+  <PoemFortune client:idle poems={fortunePoems} />
 </BaseLayout>
