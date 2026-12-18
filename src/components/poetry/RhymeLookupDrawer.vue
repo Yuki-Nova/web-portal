@@ -17,15 +17,15 @@
       aria-label="韵书速查抽屉"
       @click.self="closeDrawer"
     >
-      <aside class="absolute right-0 top-0 h-full w-full max-w-sm bg-[var(--surface)] border-l border-[var(--line-strong)] overflow-y-auto px-5 py-5">
+      <aside class="absolute right-0 top-0 h-full w-full max-w-sm bg-[var(--surface)] border-l border-[var(--line-strong)] overflow-y-auto px-5 pt-5 pb-10 sm:pb-5" style="padding-bottom: max(2.5rem, calc(1.25rem + env(safe-area-inset-bottom, 0px)));">
         <header class="flex items-center justify-between pb-3 mb-4 border-b border-[var(--line)]">
           <h2 class="font-serif text-sm font-semibold text-[var(--text)] tracking-wider m-0">韵书速查</h2>
           <button
             type="button"
-            class="text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] transition-colors px-2 py-1"
+            class="min-h-[36px] text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] transition-colors px-2 py-1"
             @click="closeDrawer"
           >
-            关闭 · Esc
+            关闭<span class="hidden sm:inline"> · Esc</span>
           </button>
         </header>
 
@@ -52,7 +52,7 @@
             ref="inputRef"
             v-model="rawChar"
             type="text"
-            class="w-full px-3 py-2 border border-[var(--line)] bg-[var(--surface-2)] text-sm font-poem text-[var(--text)] focus:outline-none focus:border-[var(--indigo)]"
+            class="w-full px-3 py-2 border border-[var(--line)] bg-[var(--surface-2)] text-base sm:text-sm font-poem text-[var(--text)] focus:outline-none focus:border-[var(--indigo)]"
             placeholder="例如：东"
             @keydown.esc="closeDrawer"
           />

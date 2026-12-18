@@ -2,13 +2,13 @@
   <div class="poetry-wall-wrapper">
     <!-- 顶部无框索引筛选栏 -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-3 border-b border-[var(--line)]">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-serif">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-serif">
         <button
           v-for="cat in categories"
           :key="cat"
           type="button"
           @click="selectCategory(cat)"
-          class="py-1 border-b-[1.5px] transition-colors cursor-pointer"
+          class="py-2 sm:py-1 border-b-[1.5px] transition-colors cursor-pointer"
           :class="
             selectedCategory === cat
               ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
@@ -25,7 +25,7 @@
           :key="tag"
           type="button"
           @click="selectTag(tag)"
-          class="py-1 border-b-[1.5px] transition-colors cursor-pointer"
+          class="py-2 sm:py-1 border-b-[1.5px] transition-colors cursor-pointer"
           :class="
             selectedTag === tag
               ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
@@ -36,22 +36,24 @@
         </button>
       </div>
 
-      <div class="flex items-center gap-3 text-xs">
-        <button
-          type="button"
-          @click="verticalMode = !verticalMode"
-          class="wenku-btn wenku-btn-ghost px-2 py-1 min-h-[32px] text-xs"
-          :title="verticalMode ? '切换为横排界行' : '切换为竖排诗笺'"
-        >
-          {{ verticalMode ? '竖排' : '横排' }}
-        </button>
-        <button
-          type="button"
-          @click="randomPoem"
-          class="wenku-btn wenku-btn-secondary px-3 py-1 min-h-[32px] text-xs"
-        >
-          随机一首
-        </button>
+      <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto text-xs">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            @click="verticalMode = !verticalMode"
+            class="wenku-btn wenku-btn-ghost px-2 py-1 min-h-[36px] sm:min-h-[32px] text-xs"
+            :title="verticalMode ? '切换为横排界行' : '切换为竖排诗笺'"
+          >
+            {{ verticalMode ? '竖排' : '横排' }}
+          </button>
+          <button
+            type="button"
+            @click="randomPoem"
+            class="wenku-btn wenku-btn-secondary px-3 py-1 min-h-[36px] sm:min-h-[32px] text-xs"
+          >
+            随机一首
+          </button>
+        </div>
         <span class="tabular text-[var(--muted)]">
           {{ filteredPoems.length ? currentIndex + 1 : 0 }} / {{ filteredPoems.length }}
         </span>
@@ -71,19 +73,19 @@
       @touchend.passive="onTouchEnd"
     >
       <article
-        class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-5 py-8 sm:px-10 sm:py-10 min-h-[420px] flex flex-col justify-between"
+        class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-4 py-6 sm:px-10 sm:py-10 min-h-[300px] sm:min-h-[420px] flex flex-col justify-between"
         data-tilt
       >
         <Transition name="poem-turn" mode="out-in">
           <div :key="currentPoem.title" class="flex-1 flex flex-col justify-between">
             <div>
               <!-- 题头 -->
-              <header class="flex items-start justify-between gap-4 pb-5 mb-7 border-b border-[var(--line)]">
+              <header class="flex items-start justify-between gap-4 pb-4 sm:pb-5 mb-5 sm:mb-7 border-b border-[var(--line)]">
                 <div class="min-w-0">
                   <span class="text-[11px] tabular text-[var(--muted)] block mb-1">
                     {{ currentPoem.date }}
                   </span>
-                  <h2 class="text-xl sm:text-2xl font-serif font-semibold text-[var(--text)] tracking-[0.18em] m-0">
+                  <h2 class="text-lg sm:text-2xl font-serif font-semibold text-[var(--text)] tracking-[0.08em] sm:tracking-[0.18em] m-0">
                     <a
                       :href="postUrl"
                       class="text-inherit hover:text-[var(--indigo)] transition-colors no-underline"
@@ -108,9 +110,9 @@
               <!-- 诗正文：支持竖排 / 横排界行 -->
               <div
                 v-if="verticalMode && canVertical"
-                class="flex justify-center overflow-x-auto py-3"
+                class="overflow-x-auto py-3"
               >
-                <div class="wenku-vertical max-h-[360px]" v-html="poemParsed.textHtml"></div>
+                <div class="wenku-vertical max-h-[360px] w-max mx-auto" v-html="poemParsed.textHtml"></div>
               </div>
               <div
                 v-else

@@ -247,6 +247,7 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside));
   .search-input {
     width: 100%;
     min-width: 0;
+    font-size: 16px;
   }
   .dropdown {
     width: 100%;

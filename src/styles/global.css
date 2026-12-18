@@ -1,3 +1,4 @@
+@import './fonts.css';
 @import './tokens.css';
 @tailwind base;
 @tailwind components;
@@ -8,6 +9,7 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-ui);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color var(--t-base) var(--ease), color var(--t-base) var(--ease);
@@ -19,6 +21,7 @@
     flex-direction: column;
     margin: 0;
     padding: 0;
+    overflow-x: clip;
     font-family: var(--font-ui);
     font-size: var(--text-base);
     line-height: var(--leading-ui);
@@ -178,15 +181,25 @@
 
 /* 韵书界行（只用于诗句正文） */
 .wenku-verse {
+  --verse-size: var(--text-lg);
+  --verse-leading: var(--leading-read);
   font-family: var(--font-poem);
-  font-size: var(--text-lg);
-  line-height: var(--leading-read);
+  font-size: var(--verse-size);
+  line-height: var(--verse-leading);
   letter-spacing: 0.06em;
   background-image: repeating-linear-gradient(
     to bottom,
-    transparent 0 calc(1.25rem * var(--leading-read) - 1px),
-    var(--rail-soft) calc(1.25rem * var(--leading-read) - 1px) calc(1.25rem * var(--leading-read))
+    transparent 0 calc(var(--verse-size) * var(--verse-leading) - 1px),
+    var(--rail-soft) calc(var(--verse-size) * var(--verse-leading) - 1px) calc(var(--verse-size) * var(--verse-leading))
   );
+}
+
+@media (max-width: 640px) {
+  .wenku-verse {
+    --verse-size: 1.0625rem;
+    --verse-leading: 1.95;
+    letter-spacing: 0.03em;
+  }
 }
 
 /* 竖排诗笺 */
@@ -427,6 +440,24 @@
 .prose th {
   background-color: var(--surface);
   font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 1.0625rem;
+    line-height: 1.95;
+    letter-spacing: 0.02em;
+  }
+
+  .prose h2 {
+    font-size: 1.2em;
+    margin: 1.5em 0 0.7em;
+  }
+
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
 }
 
 /* ── 站内音乐播放器 iframe 兜底 ── */

@@ -19,10 +19,10 @@ export default {
         amber: 'rgb(var(--color-amber-rgb) / <alpha-value>)',
       },
       fontFamily: {
-        serif: ['"Zhuque Fangsong"', '"STFangsong"', '"FangSong"', '"仿宋"', '"Noto Serif SC"', '"Songti SC"', 'serif'],
-        poem: ['"LXGW WenKai"', '"Kaiti SC"', '"STKaiti"', '"KaiTi"', '"楷体"', 'serif'],
+        serif: ['"Zhuque Fangsong"', '"Noto Serif SC"', '"STFangsong"', '"FangSong"', '"仿宋"', '"Songti SC"', 'serif'],
+        poem: ['"LXGW WenKai Screen"', '"LXGW WenKai"', '"Kaiti SC"', '"STKaiti"', '"KaiTi"', '"楷体"', '"Noto Serif SC"', 'serif'],
         sans: ['"Noto Sans SC"', '"Source Han Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
-        mono: ['"Sarasa Mono SC"', '"JetBrains Mono"', 'ui-monospace', 'Consolas', 'monospace'],
+        mono: ['"JetBrains Mono"', '"Sarasa Mono SC"', 'ui-monospace', 'Consolas', 'monospace'],
       },
       borderRadius: {
         DEFAULT: '0px',

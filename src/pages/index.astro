@@ -67,8 +67,8 @@ const trackCount = playlistData?.trackCount || playlistData?.tracks?.length || 0
 ---
 
 <BaseLayout title="yuki's stop" description="诗词、填词案头与影廊图录" width="home">
-  <div class="py-4 sm:py-8">
-    <div class="grid grid-cols-1 min-[901px]:grid-cols-[1fr_290px] gap-10 lg:gap-12 items-center">
+  <div class="py-2 sm:py-8">
+    <div class="grid grid-cols-1 min-[901px]:grid-cols-[1fr_290px] gap-6 sm:gap-10 lg:gap-12 items-center">
       <!-- 左：竖排今日一签 -->
       <HomePoemCard client:load poems={fortunePoems} />
 
@@ -86,24 +86,24 @@ const trackCount = playlistData?.trackCount || playlistData?.tracks?.length || 0
 
           <nav aria-label="站内核心入口">
             <a href="/poetry" class="wenku-entry group">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold">填词案头</span>
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <span class="wenku-entry__title font-serif text-[15px] font-semibold shrink-0">填词案头</span>
                 <span class="text-xs tabular text-[var(--muted)]">153 词牌 · 3 韵书</span>
               </div>
               <div class="text-xs text-[var(--muted)] mt-1">逐字平仄 · 圈点格律</div>
             </a>
 
             <a href="/images" class="wenku-entry group">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold">影廊图录</span>
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <span class="wenku-entry__title font-serif text-[15px] font-semibold shrink-0">影廊图录</span>
                 <span class="text-xs tabular text-[var(--muted)]">{galleryCount} 幅</span>
               </div>
               <div class="text-xs text-[var(--muted)] mt-1">插画与经行摄影归档</div>
             </a>
 
             <a href="/archives" class="wenku-entry group border-b border-[var(--line)]">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="wenku-entry__title font-serif text-[15px] font-semibold">历年诗存</span>
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <span class="wenku-entry__title font-serif text-[15px] font-semibold shrink-0">历年诗存</span>
                 <span class="text-xs tabular text-[var(--muted)]">诗 {shiCount} · 词 {ciCount}{essayCount > 0 ? ` · 随笔 ${essayCount}` : ''}</span>
               </div>
               <div class="text-xs text-[var(--muted)] mt-1">按年编次 · 分类与标签</div>
@@ -111,7 +111,7 @@ const trackCount = playlistData?.trackCount || playlistData?.tracks?.length || 0
           </nav>
         </div>
 
-        <div class="mt-8 pt-4 flex items-center justify-between text-xs text-[var(--muted)]">
+        <div class="mt-6 sm:mt-8 pt-4 flex items-center justify-between text-xs text-[var(--muted)]">
           <a href="/poems" class="font-serif text-[var(--indigo)] hover:underline no-underline">
             展阅全部诗词墙 →
           </a>

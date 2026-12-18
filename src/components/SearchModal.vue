@@ -1,14 +1,14 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-[50] bg-black/55 flex items-start justify-center pt-16 sm:pt-24 px-4"
+    class="fixed inset-0 z-[50] bg-black/55 flex items-start justify-center pt-4 sm:pt-24 px-4"
     role="dialog"
     aria-modal="true"
     aria-label="全文搜索"
     @click.self="closeModal"
   >
-    <div class="w-full max-w-xl bg-[var(--surface)] border border-[var(--line-strong)] overflow-hidden flex flex-col max-h-[75vh]">
-      <div class="flex items-center gap-3 px-4 py-3 border-b border-[var(--line)] bg-[var(--bg)]">
+    <div class="w-full max-w-xl bg-[var(--surface)] border border-[var(--line-strong)] overflow-hidden flex flex-col max-h-[82dvh] sm:max-h-[75vh]">
+      <div class="flex items-center gap-2.5 sm:gap-3 px-4 py-3 border-b border-[var(--line)] bg-[var(--bg)]">
         <svg class="w-[18px] h-[18px] text-[var(--indigo)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <path stroke-linecap="square" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
@@ -18,7 +18,7 @@
           v-model="query"
           placeholder="检索篇名、词牌或诗句…"
           aria-label="搜索篇名或字句"
-          class="w-full bg-transparent text-sm font-serif text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:shadow-none"
+          class="w-full bg-transparent text-base sm:text-sm font-serif text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:shadow-none"
           @keydown.esc="closeModal"
           @keydown.down.prevent="selectNext"
           @keydown.up.prevent="selectPrev"
@@ -29,11 +29,19 @@
           type="button"
           @click="query = ''"
           aria-label="清空关键词"
-          class="text-xs text-[var(--muted)] hover:text-[var(--text)] px-2 py-1"
+          class="text-xs text-[var(--muted)] hover:text-[var(--text)] px-2 py-1 shrink-0"
         >
           清空
         </button>
-        <kbd class="tabular text-[10px] text-[var(--muted)] px-1.5 py-0.5 border border-[var(--line)]">ESC</kbd>
+        <button
+          type="button"
+          @click="closeModal"
+          aria-label="关闭搜索"
+          class="sm:hidden text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] px-2 py-1 shrink-0"
+        >
+          关闭
+        </button>
+        <kbd class="hidden sm:inline-block tabular text-[10px] text-[var(--muted)] px-1.5 py-0.5 border border-[var(--line)]">ESC</kbd>
       </div>
 
       <div class="overflow-y-auto flex-1 divide-y divide-[var(--line)] p-2">
@@ -79,7 +87,7 @@
 
       <div class="px-4 py-2 border-t border-[var(--line)] bg-[var(--bg)] flex items-center justify-between text-[11px] text-[var(--muted)]">
         <span class="tabular">{{ filteredResults.length }} 条结果</span>
-        <span class="tabular">↑↓ 选择 · Enter 打开</span>
+        <span class="hidden sm:inline tabular">↑↓ 选择 · Enter 打开</span>
       </div>
     </div>
   </div>

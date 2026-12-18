@@ -8,11 +8,11 @@
  * ========================================================================== */
 
 :root {
-  --font-display: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Serif SC", "Songti SC", serif;
-  --font-poem: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
-  --font-ui: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Zhuque Fangsong", "Noto Serif SC", "STFangsong", "FangSong", "仿宋", "Songti SC", serif;
+  --font-poem: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", serif;
+  --font-ui: "Noto Serif SC", "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-mono: "Sarasa Mono SC", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --font-mono: "JetBrains Mono", "Sarasa Mono SC", ui-monospace, Consolas, monospace;
 
   /* 字号阶梯 */
   --text-xs: 0.75rem;

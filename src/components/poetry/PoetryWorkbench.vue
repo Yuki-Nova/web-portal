@@ -39,7 +39,7 @@
           </button>
         </div>
 
-        <span class="text-[var(--line)]" aria-hidden="true">|</span>
+        <span class="hidden sm:inline text-[var(--line)]" aria-hidden="true">|</span>
 
         <button
           type="button"

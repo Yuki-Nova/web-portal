@@ -73,7 +73,7 @@ onBeforeUnmount(() => {
 .reading-seal {
   position: fixed;
   right: 1.25rem;
-  bottom: 1.5rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 30;
   width: 44px;
   height: 44px;

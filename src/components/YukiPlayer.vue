@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
 .yuki-player__trigger {
   position: fixed;
   left: 1.25rem;
-  bottom: 1.5rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 30;
   width: 44px;
   height: 44px;
@@ -385,10 +385,11 @@ onBeforeUnmount(() => {
 .yuki-player__panel {
   position: fixed;
   left: 1.25rem;
-  bottom: 5.25rem;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   z-index: 30;
   width: min(320px, calc(100vw - 2.5rem));
   max-height: calc(100vh - 7rem);
+  max-height: calc(100dvh - 6.5rem - env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -452,6 +453,14 @@ onBeforeUnmount(() => {
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  .yuki-player__act {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
 }
 
 .yuki-player__act:hover {

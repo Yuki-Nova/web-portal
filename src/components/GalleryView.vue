@@ -155,29 +155,31 @@
           <span class="font-serif truncate">{{ currentImage.name }}</span>
         </div>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <button
             type="button"
             @click="copyMarkdown(currentImage)"
-            class="px-2.5 py-1.5 border border-white/25 hover:border-white/60 text-white text-xs font-serif transition-colors"
+            class="px-2 sm:px-2.5 min-h-[36px] border border-white/25 hover:border-white/60 text-white text-xs font-serif transition-colors"
+            title="复制 Markdown"
           >
-            {{ copied ? '已复制' : '复制 Markdown' }}
+            <template v-if="copied">已复制</template>
+            <template v-else><span class="hidden sm:inline">复制 </span>MD</template>
           </button>
           <a
             :href="currentImage.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-2.5 py-1.5 border border-white/25 hover:border-white/60 text-white text-xs font-serif no-underline transition-colors"
+            class="px-2 sm:px-2.5 min-h-[36px] inline-flex items-center border border-white/25 hover:border-white/60 text-white text-xs font-serif no-underline transition-colors"
           >
             原图 ↗
           </a>
           <button
             type="button"
             @click="closeLightbox"
-            class="px-2.5 py-1.5 border border-white/25 hover:border-white/60 text-white text-xs font-serif transition-colors"
+            class="px-2 sm:px-2.5 min-h-[36px] border border-white/25 hover:border-white/60 text-white text-xs font-serif transition-colors"
             aria-label="关闭灯箱"
           >
-            关闭 · Esc
+            关闭<span class="hidden sm:inline"> · Esc</span>
           </button>
         </div>
       </div>
