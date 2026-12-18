@@ -1,36 +1,26 @@
 <template>
-  <div class="space-y-6">
-    <!-- 顶部筛选与同步控制 -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--line)]">
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+  <div class="gallery-container">
+    <!-- 顶部无框目录筛选栏 -->
+    <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-4 mb-7 pb-3 border-b border-[var(--line)]">
+      <div class="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[13px] font-serif">
         <button
           v-for="cat in availableCategories"
           :key="cat"
           type="button"
           @click="selectCategory(cat)"
-          class="px-3 py-1.5 rounded-[var(--r-pill)] border transition-colors cursor-pointer whitespace-nowrap"
+          class="pb-1.5 border-b-[1.5px] transition-colors cursor-pointer whitespace-nowrap"
           :class="
             activeCategory === cat
-              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-              : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
+              ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+              : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
           "
         >
           <span>{{ cat }}</span>
-          <sup class="tabular text-[10px] ml-1 opacity-75">{{ getCategoryCount(cat) }}</sup>
+          <sup class="tabular text-[10px] ml-0.5 opacity-75">{{ getCategoryCount(cat) }}</sup>
         </button>
       </div>
 
-      <div class="flex items-center gap-2.5 self-end md:self-auto text-xs flex-shrink-0">
-        <button
-          type="button"
-          @click="adminMode = !adminMode"
-          class="px-2.5 py-1.5 rounded-[var(--r-md)] border transition-colors cursor-pointer"
-          :class="adminMode ? 'border-[var(--seal-border)] bg-[var(--seal-soft)] text-[var(--seal-text)]' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'"
-          title="切换管理员编辑控件"
-        >
-          {{ adminMode ? '管理态' : '管理' }}
-        </button>
-
+      <div class="flex items-center gap-4 self-end md:self-auto text-xs">
         <button
           type="button"
           @click="fetchLiveImages({ silent: false })"
@@ -48,12 +38,12 @@
       </div>
     </div>
 
-    <!-- 提示条 -->
+    <!-- 提示条（z-70） -->
     <div
       v-if="toastMessage"
       role="status"
       aria-live="polite"
-      class="fixed bottom-6 right-6 z-[70] px-4 py-2.5 rounded-[var(--r-md)] border text-xs shadow-[var(--shadow-card)]"
+      class="fixed bottom-6 right-6 z-[70] px-4 py-2.5 border text-xs font-serif"
       :class="
         toastType === 'error'
           ? 'bg-[var(--surface)] border-[var(--seal)] text-[var(--seal-text)]'
@@ -63,98 +53,93 @@
       {{ toastMessage }}
     </div>
 
-    <!-- 骨架屏 -->
-    <div v-if="loading" class="masonry-grid" aria-label="正在装载影廊">
-      <div
-        v-for="n in 12"
-        :key="n"
-        class="masonry-item mb-3.5 rounded-[var(--r-md)] bg-[var(--surface-2)] border border-[var(--line)] animate-pulse"
-        :style="{ height: `${180 + (n % 3) * 65}px` }"
-      ></div>
+    <!-- 骨架屏（仅首次载入静态快照时） -->
+    <div v-if="loading" class="gallery-grid my-4" aria-label="正在装载影廊">
+      <div v-for="n in 12" :key="n" class="space-y-2">
+        <div class="aspect-[4/3] bg-[var(--surface-2)] animate-pulse border border-[var(--line)]"></div>
+        <div class="h-3 w-2/3 bg-[var(--surface-2)] animate-pulse"></div>
+        <div class="h-2.5 w-1/3 bg-[var(--surface-2)] animate-pulse"></div>
+      </div>
     </div>
 
     <!-- 载入失败 -->
-    <div v-else-if="loadError" class="astro-card py-16 text-center space-y-2">
-      <p class="text-sm text-[var(--seal-text)] m-0">影廊快照加载失败：{{ loadError }}</p>
-      <p class="text-xs text-[var(--muted)] m-0">可点击右上角「实时同步」直接连接服务。</p>
+    <div v-else-if="loadError" class="py-16 text-center border-t border-b border-[var(--line)] my-6 space-y-2">
+      <p class="text-sm font-serif text-[var(--seal-text)] m-0">影廊快照加载失败：{{ loadError }}</p>
+      <p class="text-xs text-[var(--muted)] m-0">可点击右上角「实时同步」直接尝试连接服务。</p>
     </div>
 
     <!-- 空态 -->
-    <div v-else-if="filteredImages.length === 0" class="astro-card py-16 text-center text-sm text-[var(--muted)]">
+    <div v-else-if="filteredImages.length === 0" class="py-16 text-center text-sm font-serif text-[var(--muted)] border-t border-b border-[var(--line)] my-6">
       当前分类下暂无影像作品
     </div>
 
-    <!-- 原比例瀑布流画廊（彻底避免 4:3 裁切砍头） -->
-    <div v-else class="masonry-grid">
+    <!-- 画册图版网格 -->
+    <div v-else class="gallery-grid">
       <figure
         v-for="(img, idx) in paginatedImages"
         :key="img.key"
-        tabindex="0"
-        role="button"
-        :aria-label="`查看大图：${img.name}`"
-        class="masonry-item group m-0 mb-3.5 relative overflow-hidden rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        :class="{ 'min-h-[180px]': !img.loaded && !img.loadFailed }"
+        class="m-0 group cursor-pointer"
         @click="openLightbox(idx)"
-        @keydown.enter.prevent="openLightbox(idx)"
-        @keydown.space.prevent="openLightbox(idx)"
       >
-        <img
-          v-if="!img.loadFailed"
-          :src="thumbUrlFor(img)"
-          :alt="img.name"
-          :loading="idx < 12 ? 'eager' : 'lazy'"
-          decoding="async"
-          class="w-full h-auto block opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02]"
-          @load="onThumbLoad($event, img)"
-          @error="onThumbError(img)"
-        />
-        <div
-          v-else
-          class="aspect-[4/3] w-full grid place-items-center px-3 text-center text-xs text-[var(--muted)] bg-[var(--surface-2)]"
-        >
-          图片暂无法加载
+        <div class="aspect-[4/3] overflow-hidden border border-[var(--line)] bg-[var(--surface-2)]">
+          <img
+            v-if="!img.loadFailed"
+            :src="img.thumb || img.url"
+            :alt="img.name"
+            loading="lazy"
+            class="w-full h-full object-cover opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02]"
+            @load="$event.target.classList.remove('opacity-0')"
+            @error="onThumbError(img)"
+          />
+          <!-- 缩略图与原图都加载失败：说明发生了什么，而不是留一个透明空框 -->
+          <div
+            v-else
+            class="w-full h-full grid place-items-center px-3 text-center text-xs font-serif text-[var(--muted)]"
+            role="img"
+            :aria-label="img.name"
+          >
+            图片无法加载
+          </div>
         </div>
-
-        <!-- 悬停浮现轻量化策展标签（不常驻堆砌生肉文件名） -->
-        <figcaption class="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 via-black/35 to-transparent flex items-end justify-between gap-2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200">
-          <span class="text-[11px] text-white/95 truncate">
-            {{ img.category || '未分类' }}
-          </span>
-          <span class="text-[10px] tabular text-white/70 flex-shrink-0">
-            No.{{ String((currentPage - 1) * pageSize + idx + 1).padStart(3, '0') }}
-          </span>
+        <figcaption class="mt-2 space-y-0.5">
+          <div class="text-xs font-serif text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors truncate">
+            {{ img.name }}
+          </div>
+          <div class="text-[11px] tabular text-[var(--muted)] group-hover:text-[var(--indigo)] transition-colors truncate">
+            No.{{ String((currentPage - 1) * pageSize + idx + 1).padStart(3, '0') }} · {{ img.category || '未分类' }}
+          </div>
         </figcaption>
       </figure>
     </div>
 
     <!-- 分页 -->
-    <nav v-if="totalPages > 1" class="flex items-center justify-center gap-4 mt-10 text-xs" aria-label="影廊分页">
+    <nav v-if="totalPages > 1" class="flex items-center justify-center gap-4 mt-12 text-xs" aria-label="影廊分页">
       <button
         type="button"
-        :disabled="currentPage === 1"
         @click="goPage(currentPage - 1)"
-        class="min-h-[36px] max-[720px]:min-h-[44px] px-3.5 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface)] transition-colors"
-        :class="currentPage === 1 ? 'text-[var(--muted)] opacity-40 cursor-not-allowed' : 'text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer'"
+        :aria-disabled="currentPage === 1"
+        class="min-h-[36px] max-[720px]:min-h-[44px] px-3 border border-[var(--line)] transition-colors"
+        :class="currentPage === 1 ? 'text-[var(--muted)] opacity-40 cursor-not-allowed' : 'text-[var(--text)] hover:border-[var(--indigo)] hover:text-[var(--indigo)] cursor-pointer'"
       >
         ‹ 上页
       </button>
       <span class="tabular text-[var(--muted)]">{{ currentPage }} / {{ totalPages }}</span>
       <button
         type="button"
-        :disabled="currentPage === totalPages"
         @click="goPage(currentPage + 1)"
-        class="min-h-[36px] max-[720px]:min-h-[44px] px-3.5 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface)] transition-colors"
-        :class="currentPage === totalPages ? 'text-[var(--muted)] opacity-40 cursor-not-allowed' : 'text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer'"
+        :aria-disabled="currentPage === totalPages"
+        class="min-h-[36px] max-[720px]:min-h-[44px] px-3 border border-[var(--line)] transition-colors"
+        :class="currentPage === totalPages ? 'text-[var(--muted)] opacity-40 cursor-not-allowed' : 'text-[var(--text)] hover:border-[var(--indigo)] hover:text-[var(--indigo)] cursor-pointer'"
       >
         下页 ›
       </button>
     </nav>
 
-    <!-- 沉浸暗房灯箱（就地 fixed，禁 Teleport） -->
+    <!-- 纯黑灯箱（就地 fixed，禁 Teleport） -->
     <div
       v-if="lightboxOpen && currentImage"
       ref="lightboxRef"
-      class="fixed inset-0 z-[50] bg-[#040710]/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 select-none"
+      class="fixed inset-0 z-[50] bg-black flex flex-col justify-between p-4 sm:p-6 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="影像大图预览"
@@ -163,37 +148,33 @@
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
     >
-      <!-- 顶部栏 -->
       <div class="flex items-center justify-between gap-3 text-white/85 text-xs">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="tabular text-white/65 flex-shrink-0">{{ activeIndex + 1 }} / {{ filteredImages.length }}</span>
           <span class="text-white/30" aria-hidden="true">·</span>
-          <span class="px-2 py-0.5 rounded-[var(--r-pill)] bg-white/10 text-[#5eead4] flex-shrink-0">
-            {{ currentImage.category || '未分类' }}
-          </span>
-          <span class="tabular text-white/60 truncate hidden sm:inline">{{ currentImage.name }}</span>
+          <span class="font-serif truncate">{{ currentImage.name }}</span>
         </div>
 
         <div class="flex items-center gap-2 flex-shrink-0">
           <button
             type="button"
             @click="copyMarkdown(currentImage)"
-            class="px-2.5 py-1.5 rounded-[var(--r-md)] border border-white/20 hover:border-white/55 text-white text-xs transition-colors cursor-pointer"
+            class="px-2.5 py-1.5 border border-white/25 hover:border-white/60 text-white text-xs font-serif transition-colors"
           >
-            {{ copied ? '已复制' : 'Markdown' }}
+            {{ copied ? '已复制' : '复制 Markdown' }}
           </button>
           <a
             :href="currentImage.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-2.5 py-1.5 rounded-[var(--r-md)] border border-white/20 hover:border-white/55 text-white text-xs no-underline transition-colors"
+            class="px-2.5 py-1.5 border border-white/25 hover:border-white/60 text-white text-xs font-serif no-underline transition-colors"
           >
             原图 ↗
           </a>
           <button
             type="button"
             @click="closeLightbox"
-            class="px-2.5 py-1.5 rounded-[var(--r-md)] border border-white/20 hover:border-white/55 text-white text-xs transition-colors cursor-pointer"
+            class="px-2.5 py-1.5 border border-white/25 hover:border-white/60 text-white text-xs font-serif transition-colors"
             aria-label="关闭灯箱"
           >
             关闭 · Esc
@@ -201,111 +182,85 @@
         </div>
       </div>
 
-      <!-- 主画幅 -->
-      <div class="relative flex-1 flex items-center justify-center my-3 min-h-0 overflow-hidden" @click.self="closeLightbox">
+      <div class="relative flex-1 flex items-center justify-center my-2 min-h-0 overflow-hidden">
         <button
           type="button"
           @click="prevImage"
-          class="absolute left-2 sm:left-4 z-10 w-11 h-11 rounded-[var(--r-pill)] bg-black/55 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center text-xl transition-colors cursor-pointer"
+          class="absolute left-2 sm:left-4 z-10 w-11 h-11 bg-black/60 hover:bg-black text-white border border-white/25 flex items-center justify-center text-xl transition-colors"
           aria-label="上一张"
         >
           ‹
         </button>
 
+        <!-- 先呈缩略图，待大图预载就绪后无感替换为 1280px webp；缩略图加载失败时回退原图 -->
         <img
           :src="displayedLightboxSrc"
           :alt="currentImage.name"
-          class="max-h-[76vh] max-w-[92vw] sm:max-w-[85vw] object-contain rounded-[var(--r-sm)] shadow-2xl"
+          class="max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] object-contain"
           @error="onThumbError(currentImage)"
         />
 
         <button
           type="button"
           @click="nextImage"
-          class="absolute right-2 sm:right-4 z-10 w-11 h-11 rounded-[var(--r-pill)] bg-black/55 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center text-xl transition-colors cursor-pointer"
+          class="absolute right-2 sm:right-4 z-10 w-11 h-11 bg-black/60 hover:bg-black text-white border border-white/25 flex items-center justify-center text-xl transition-colors"
           aria-label="下一张"
         >
           ›
         </button>
       </div>
 
-      <!-- 底部栏：普通访客看坐标，管理态才展开分类/删除 -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/75 text-xs border-t border-white/10 pt-3">
-        <div class="tabular text-[11px] text-white/55 truncate max-w-full">
-          {{ currentImage.name }}
-          <span v-if="currentImage.time"> · {{ String(currentImage.time).slice(0, 10) }}</span>
-        </div>
-
-        <div v-if="adminMode" class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/75 text-xs font-serif border-t border-white/15 pt-3">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
           <label for="gallery-cat-input" class="text-white/55 text-xs flex-shrink-0">分类：</label>
           <input
             id="gallery-cat-input"
-            list="gallery-cat-suggestions"
             type="text"
             v-model="editCategoryText"
-            placeholder="输入或选择分类"
-            class="px-2.5 py-1 rounded-[var(--r-sm)] bg-white/10 border border-white/25 text-white text-xs placeholder-white/40 focus:outline-none focus:border-[#5eead4] w-36"
+            placeholder="输入分类名"
+            class="px-2.5 py-1 bg-white/10 border border-white/25 text-white text-xs placeholder-white/40 focus:outline-none focus:border-white w-36"
           />
-          <datalist id="gallery-cat-suggestions">
-            <option v-for="c in existingCategoryNames" :key="c" :value="c" />
-          </datalist>
           <button
             type="button"
             @click="saveCategory"
             :disabled="savingCategory"
-            class="px-3 py-1 rounded-[var(--r-sm)] border border-[#5eead4]/50 text-[#5eead4] hover:bg-[#5eead4]/15 text-xs transition-colors cursor-pointer"
+            class="px-3 py-1 border border-white/35 hover:border-white text-white text-xs transition-colors"
           >
             {{ savingCategory ? '保存中…' : '保存分类' }}
           </button>
-
-          <template v-if="!deleteArmed">
-            <button
-              type="button"
-              @click="deleteArmed = true"
-              class="px-2.5 py-1 rounded-[var(--r-sm)] border border-[#f06449]/60 text-[#ff7b63] hover:bg-[#f06449]/15 text-xs transition-colors cursor-pointer"
-            >
-              删除
-            </button>
-          </template>
-          <template v-else>
-            <button
-              type="button"
-              @click="executeDelete"
-              :disabled="deleting"
-              class="px-2.5 py-1 rounded-[var(--r-sm)] bg-[#f06449] text-white text-xs font-medium cursor-pointer"
-            >
-              {{ deleting ? '删除中…' : '确认永久删除' }}
-            </button>
-            <button
-              type="button"
-              @click="deleteArmed = false"
-              class="px-2 py-1 text-white/70 hover:text-white text-xs cursor-pointer"
-            >
-              取消
-            </button>
-          </template>
         </div>
 
-        <span v-else class="tabular text-[11px] text-white/45 hidden sm:inline">
-          ← → 翻阅 · Esc 退出
-        </span>
+        <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+          <button
+            type="button"
+            @click="confirmDelete"
+            :disabled="deleting"
+            class="px-2.5 py-1 border border-[#E56450]/70 text-[#FF8A7A] hover:bg-[#E56450]/20 text-xs transition-colors"
+          >
+            {{ deleting ? '删除中…' : '删除此图' }}
+          </button>
+
+          <span class="tabular text-[11px] text-white/45 hidden sm:inline">
+            ← → 翻阅 · Esc 退出
+          </span>
+        </div>
       </div>
     </div>
 
-    <!-- 管理员口令弹窗（就地 fixed） -->
+    <!-- 管理员密码弹窗（就地 fixed，不用 window.prompt） -->
     <div
       v-if="authModalOpen"
-      class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      class="fixed inset-0 z-[60] bg-black/65 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="管理员鉴权"
       @click.self="cancelAuth"
     >
-      <div class="p-6 max-w-sm w-full rounded-[var(--r-lg)] bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--shadow-float)]">
+      <div class="p-6 max-w-sm w-full bg-[var(--surface)] border border-[var(--line-strong)]">
         <h3 class="text-base font-serif font-semibold text-[var(--text)] mb-2 m-0">
           管理员鉴权
         </h3>
-        <p class="text-xs text-[var(--muted)] mb-4 m-0 leading-relaxed">
+        <p class="text-xs text-[var(--muted)] font-serif mb-4 m-0 leading-relaxed">
           修改分类或删除 OSS 图片需要验证管理口令。
         </p>
 
@@ -318,14 +273,22 @@
           placeholder="请输入管理员口令"
           @keydown.enter="submitAuth"
           @keydown.esc="cancelAuth"
-          class="w-full px-3 py-2 rounded-[var(--r-md)] text-sm border border-[var(--line)] bg-[var(--surface-2)] text-[var(--text)] mb-4 focus:outline-none focus:border-[var(--accent)]"
+          class="w-full px-3 py-2 text-sm border border-[var(--line)] bg-[var(--surface-2)] text-[var(--text)] mb-4 focus:outline-none focus:border-[var(--indigo)]"
         />
 
         <div class="flex items-center justify-end gap-2 text-xs">
-          <button type="button" @click="cancelAuth" class="wenku-btn wenku-btn-ghost">
+          <button
+            type="button"
+            @click="cancelAuth"
+            class="wenku-btn wenku-btn-ghost"
+          >
             取消
           </button>
-          <button type="button" @click="submitAuth" class="wenku-btn wenku-btn-primary">
+          <button
+            type="button"
+            @click="submitAuth"
+            class="wenku-btn wenku-btn-primary"
+          >
             验证并执行
           </button>
         </div>
@@ -337,7 +300,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 
-const OSS_THUMB_SUFFIX = '?x-oss-process=image/auto-orient,1/resize,w_640/quality,q_75/format,webp';
 const OSS_LARGE_SUFFIX = '?x-oss-process=image/auto-orient,1/resize,w_1280/quality,q_80/format,webp';
 
 const allImages = ref([]);
@@ -346,9 +308,6 @@ const loadError = ref(null);
 const activeCategory = ref('全部');
 const currentPage = ref(1);
 const pageSize = 24;
-
-const adminMode = ref(false);
-const deleteArmed = ref(false);
 
 const lightboxOpen = ref(false);
 const activeIndex = ref(0);
@@ -381,53 +340,22 @@ function showToast(msg, type = 'success') {
   }, 2800);
 }
 
-// 统一 gallery-token，一次性兼容读取旧 gallery_token
-function getAuthToken() {
-  try {
-    const tok = localStorage.getItem('gallery-token');
-    if (tok) return tok;
-    const legacy = localStorage.getItem('gallery_token');
-    if (legacy) {
-      localStorage.setItem('gallery-token', legacy);
-      localStorage.removeItem('gallery_token');
-      return legacy;
-    }
-  } catch (e) {}
-  return '';
-}
-
-function setAuthToken(tok) {
-  try {
-    if (tok) localStorage.setItem('gallery-token', tok);
-    else {
-      localStorage.removeItem('gallery-token');
-      localStorage.removeItem('gallery_token');
-    }
-  } catch (e) {}
-}
-
-function isOversized(img) {
-  return !img || img.thumb === img.url;
-}
-
-function thumbUrlFor(img) {
-  if (!img) return '';
-  if (isOversized(img)) return img.url;
-  if (img.url && !img.url.includes('?')) return `${img.url}${OSS_THUMB_SUFFIX}`;
-  return img.thumb || img.url;
-}
+const getAuthToken = () => localStorage.getItem('gallery-token') || '';
+const setAuthToken = (tok) => {
+  if (tok) localStorage.setItem('gallery-token', tok);
+  else localStorage.removeItem('gallery-token');
+};
 
 function largeUrlFor(img) {
   if (!img?.url) return '';
-  if (img.url.includes('?') || isOversized(img)) return img.url;
+  if (img.url.includes('?')) return img.url;
+  // 缩略图已是原图：说明这张图不能走 OSS 处理（原图超过 20 MiB 上限，或处理已失败），
+  // 大图同样直接用原图，不再请求必然 400 的处理地址
+  if (img.thumb === img.url) return img.url;
   return `${img.url}${OSS_LARGE_SUFFIX}`;
 }
 
-function onThumbLoad(e, img) {
-  if (img) img.loaded = true;
-  e?.target?.classList?.remove('opacity-0');
-}
-
+// 缩略图（OSS 处理结果）加载失败：回退原图；原图也失败则显示可见的失败态，而不是一直透明
 function onThumbError(img) {
   if (!img) return;
   if (img.thumb && img.thumb !== img.url) {
@@ -475,6 +403,7 @@ const fetchLiveImages = async ({ silent = false } = {}) => {
   }
 };
 
+// 分类排序：按数量降序，「未分类」排最后
 const availableCategories = computed(() => {
   const counts = new Map();
   for (const img of allImages.value) {
@@ -489,10 +418,6 @@ const availableCategories = computed(() => {
   return ['全部', ...list];
 });
 
-const existingCategoryNames = computed(() =>
-  availableCategories.value.filter((c) => c !== '全部' && c !== '未分类')
-);
-
 const getCategoryCount = (cat) => {
   if (cat === '全部') return allImages.value.length;
   return allImages.value.filter((img) => (img.category || '未分类') === cat).length;
@@ -501,12 +426,6 @@ const getCategoryCount = (cat) => {
 const selectCategory = (cat) => {
   activeCategory.value = cat;
   currentPage.value = 1;
-  try {
-    const url = new URL(window.location.href);
-    if (cat === '全部') url.searchParams.delete('cat');
-    else url.searchParams.set('cat', cat);
-    window.history.replaceState({}, '', url);
-  } catch (e) {}
 };
 
 const filteredImages = computed(() => {
@@ -533,7 +452,7 @@ const displayedLightboxSrc = computed(() => {
   if (!currentImage.value) return '';
   const large = largeUrlFor(currentImage.value);
   if (loadedLargeSrc.value === large) return large;
-  return thumbUrlFor(currentImage.value) || large;
+  return currentImage.value.thumb || large;
 });
 
 function preloadLargeAndNeighbors(idx) {
@@ -547,18 +466,12 @@ function preloadLargeAndNeighbors(idx) {
       loadedLargeSrc.value = targetLarge;
     }
   };
-  loader.onerror = () => {
-    if (currentImage.value?.key === img.key && img.url && targetLarge !== img.url) {
-      img.thumb = img.url;
-    }
-  };
   loader.src = targetLarge;
 
   for (const offset of [-1, 1]) {
     const nIdx = (idx + offset + list.length) % list.length;
     const neighbor = list[nIdx];
-    // 绝不静默预载 >20MiB 原图，避免移动网络瞬间消耗数十 MB
-    if (neighbor && neighbor.key !== img.key && !isOversized(neighbor)) {
+    if (neighbor && neighbor.key !== img.key) {
       const pre = new Image();
       pre.src = largeUrlFor(neighbor);
     }
@@ -566,7 +479,6 @@ function preloadLargeAndNeighbors(idx) {
 }
 
 watch(currentImage, (newImg) => {
-  deleteArmed.value = false;
   if (newImg) {
     editCategoryText.value = newImg.category || '';
     if (lightboxOpen.value) {
@@ -582,9 +494,7 @@ const openLightbox = (pageIdx) => {
   activeIndex.value = globalIdx;
   editCategoryText.value = filteredImages.value[globalIdx]?.category || '';
   loadedLargeSrc.value = '';
-  deleteArmed.value = false;
   lightboxOpen.value = true;
-  document.body.style.overflow = 'hidden';
   preloadLargeAndNeighbors(globalIdx);
   nextTick(() => {
     lightboxRef.value?.focus();
@@ -593,8 +503,6 @@ const openLightbox = (pageIdx) => {
 
 const closeLightbox = () => {
   lightboxOpen.value = false;
-  deleteArmed.value = false;
-  document.body.style.overflow = '';
   if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
     lastFocusedEl.focus();
     lastFocusedEl = null;
@@ -673,6 +581,7 @@ const saveCategory = () => {
   doSaveCategory();
 };
 
+// 注意：PUT /api/categories 是全量替换，必须提交整张分类表
 async function buildFullCategoriesMap(targetKey, targetCategory) {
   const map = {};
   try {
@@ -706,27 +615,15 @@ const doSaveCategory = async () => {
   const newCat = editCategoryText.value.trim() || '未分类';
 
   try {
-    // 优先尝试增量 PATCH，如遇老后端 404/405 再回落 PUT 全量替换
-    let res = await fetch('/api/categories', {
-      method: 'PATCH',
+    const fullMap = await buildFullCategoriesMap(targetKey, newCat);
+    const res = await fetch('/api/categories', {
+      method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         'X-Auth-Token': getAuthToken(),
       },
-      body: JSON.stringify({ key: targetKey, category: newCat === '未分类' ? '' : newCat }),
+      body: JSON.stringify({ categories: fullMap }),
     });
-
-    if (res.status === 404 || res.status === 405) {
-      const fullMap = await buildFullCategoriesMap(targetKey, newCat);
-      res = await fetch('/api/categories', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Auth-Token': getAuthToken(),
-        },
-        body: JSON.stringify({ categories: fullMap }),
-      });
-    }
 
     if (res.status === 401) {
       setAuthToken('');
@@ -747,8 +644,11 @@ const doSaveCategory = async () => {
   }
 };
 
-const executeDelete = () => {
+const confirmDelete = () => {
   if (!currentImage.value) return;
+  if (!confirm(`确定要从阿里云 OSS 永久删除「${currentImage.value.name}」吗？此操作不可撤销。`)) {
+    return;
+  }
   if (!getAuthToken()) {
     openAuthModal('delete');
     return;
@@ -820,42 +720,27 @@ const handleKeyDown = (e) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeyDown);
-  if (getAuthToken()) adminMode.value = true;
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const urlCat = params.get('cat');
-    if (urlCat) activeCategory.value = urlCat;
-  } catch (e) {}
   await loadGallerySnapshot();
+  fetchLiveImages({ silent: true });
 });
 
 onUnmounted(() => {
-  document.body.style.overflow = '';
   window.removeEventListener('keydown', handleKeyDown);
   window.clearTimeout(toastTimer);
 });
 </script>
 
 <style scoped>
-.masonry-grid {
-  column-count: 2;
-  column-gap: 14px;
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px 14px;
 }
 
-@media (min-width: 640px) {
-  .masonry-grid {
-    column-count: 3;
+@media (max-width: 520px) {
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
   }
-}
-
-@media (min-width: 1024px) {
-  .masonry-grid {
-    column-count: 4;
-  }
-}
-
-.masonry-item {
-  break-inside: avoid;
-  page-break-inside: avoid;
 }
 </style>

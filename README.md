@@ -109,7 +109,7 @@ pwsh -NoProfile -File scripts\publish.ps1 -DryRun
 | `-NoVerify` | 跳过发布后的 curl 校验 |
 | `-SshHost` / `-RemoteRoot` | 默认 `root@121.43.153.125` / `/www/wwwroot/yukinova.top-new` |
 
-脚本的 8 步：前置检查（含免密 SSH 探测）→ git 基线 → `npm run build` → 产物断言 → `tar` 打包 → `scp` → 远端解压覆盖 + `chown www:www` + 缺失门禁 → curl 校验 13 条固定 URL + 最新一篇（共 14 条，含中文 slug）并比对线上/本地 `search-index.json` 字节数。
+脚本的 8 步：前置检查（含免密 SSH 探测）→ git 基线 → `npm run build` → 产物断言 → `tar` 打包 → `scp` → 远端解压覆盖 + `chown www:www` + 缺失门禁 → curl 校验 10 条固定 URL + 最新一篇（共 11 条，含中文 slug）并比对线上/本地 `search-index.json` 字节数。
 
 **前置（一次性）**：部署 SSH 公钥，之后全程免密。
 

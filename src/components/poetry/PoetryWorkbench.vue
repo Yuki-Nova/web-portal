@@ -1,7 +1,7 @@
 <template>
   <div class="poetry-workbench">
-    <!-- 顶部控制条 -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-5 border-b border-[var(--line)]">
+    <!-- 顶部控制条：词牌选择 + 韵书切换 + 旁栏/专注开关 -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 mb-4 border-b border-[var(--line)]">
       <div class="flex-1 min-w-0">
         <PatternSelector
           :grouped="groupedPatterns"
@@ -11,7 +11,7 @@
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-3 text-xs font-serif">
         <div class="flex items-center gap-2">
           <span class="text-[var(--muted)]">韵书：</span>
           <button
@@ -19,11 +19,11 @@
             :key="key"
             type="button"
             @click="rhymeBook = key"
-            class="pb-0.5 border-b-2 transition-colors cursor-pointer"
+            class="pb-0.5 border-b-[1.5px] transition-colors cursor-pointer"
             :class="
               effectiveRhymeBook === key
-                ? 'text-[var(--text)] border-[var(--accent)] font-semibold'
-                : 'text-[var(--muted)] border-transparent hover:text-[var(--accent)]'
+                ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+                : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
             "
           >
             {{ label }}
@@ -32,46 +32,31 @@
             v-if="rhymeBook"
             type="button"
             @click="rhymeBook = ''"
-            class="text-[11px] text-[var(--muted)] hover:text-[var(--accent)] underline cursor-pointer"
+            class="text-[11px] text-[var(--muted)] hover:text-[var(--indigo)] underline cursor-pointer"
             title="恢复按体裁自动匹配韵书"
           >
             自动
           </button>
         </div>
 
-        <span class="text-[var(--line-strong)]" aria-hidden="true">|</span>
+        <span class="text-[var(--line)]" aria-hidden="true">|</span>
 
         <button
           type="button"
           @click="panelOpen = !panelOpen"
-          class="wenku-btn wenku-btn-secondary min-h-[32px] px-3 py-1 text-xs"
+          class="wenku-btn wenku-btn-secondary min-h-[30px] px-2.5 py-1 text-xs"
         >
-          {{ panelOpen ? '专注写作' : '展开光谱' }}
+          {{ panelOpen ? '专注写作' : '展开词谱' }}
         </button>
       </div>
-    </div>
-
-    <!-- 词牌载入状态与错误提示 -->
-    <div
-      v-if="cipaiLoading"
-      class="mb-4 px-3.5 py-2.5 rounded-[var(--r-md)] text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)]"
-    >
-      正在装载 153 词牌格律库…
-    </div>
-    <div
-      v-else-if="cipaiError"
-      class="mb-4 px-3.5 py-2.5 rounded-[var(--r-md)] flex items-center justify-between gap-3 text-xs bg-[var(--seal-soft)] border border-[var(--seal-border)] text-[var(--seal-text)]"
-    >
-      <span>词牌库载入失败（{{ cipaiError }}），当前仅展示基础诗体模板。</span>
-      <button type="button" class="underline cursor-pointer" @click="refreshCipai">重试</button>
     </div>
 
     <!-- 草稿恢复提示 -->
     <div
       v-if="draftRestored"
-      class="mb-4 px-3.5 py-2 rounded-[var(--r-md)] flex items-center justify-between gap-3 text-xs bg-[var(--accent-soft)] border border-[var(--accent)]/25 text-[var(--accent)]"
+      class="mb-4 px-3 py-2 flex items-center justify-between gap-3 text-xs font-serif bg-[var(--indigo-soft)] border-l-2 border-[var(--indigo)] text-[var(--indigo)]"
     >
-      <span>已自动恢复上次草稿（含词牌、变体与韵书）</span>
+      <span>已自动恢复上次草稿（含词牌与韵书）</span>
       <button
         type="button"
         @click="clearDraft"
@@ -81,15 +66,17 @@
       </button>
     </div>
 
-    <!-- 主工作区 -->
+    <!-- 主工作区：左稿纸与眉批 + 右典籍参校（词谱 / 文献页签） -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div :class="panelOpen ? 'lg:col-span-7' : 'lg:col-span-12'" class="space-y-3 min-w-0">
+        <!-- 朱笔眉批：置于编辑器上方，点击跳转到对应字并触发词谱联动闪烁 -->
         <ErrorPanel
           :errors="errors"
           :show-empty="inputText.trim().length > 0"
           @jump="onJumpToError"
         />
 
+        <!-- 填词稿纸 IDE -->
         <PoetryIDE
           ref="ideRef"
           v-model="inputText"
@@ -107,6 +94,7 @@
           @candidate-select="onCandidateSelect"
         />
 
+        <!-- 底部操作与韵段提示 -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div class="flex items-center gap-2">
             <button
@@ -136,34 +124,35 @@
           </div>
 
           <span class="text-[11px] tabular text-[var(--muted)]">
-            {{ inputText.trim() ? '草稿已本地保存' : '输入法选词完成后自动校验 · 悬停或点击标红字看详解' }}
+            {{ inputText.trim() ? '草稿已本地保存' : '输入法选词完成后自动校验' }}
           </span>
         </div>
 
+        <!-- 韵段与同韵字提示 -->
         <RhymeHint
           :rhyme-result="rhymeResult"
           :rhyme-book="effectiveRhymeBook"
         />
       </div>
 
-      <!-- 右侧栏：声律光谱矩阵 / 词牌文献 -->
+      <!-- 右侧栏：统一「钦定词谱 / 词牌文献」双页签卡片 -->
       <aside v-show="panelOpen" class="lg:col-span-5 lg:sticky lg:top-20">
-        <div class="astro-card px-4 py-3.5">
-          <div class="flex items-baseline justify-between gap-3 pb-2.5 mb-2.5 border-b border-[var(--line)]">
+        <div class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-3.5 py-3">
+          <div class="flex items-baseline justify-between gap-3 pb-2 mb-2 border-b border-[var(--rail-soft)]">
             <div class="flex items-baseline gap-5" role="tablist" aria-label="词牌参考视图">
               <button
                 type="button"
                 role="tab"
                 :aria-selected="rightTab === 'pattern'"
                 @click="rightTab = 'pattern'"
-                class="pb-2 -mb-[11px] text-[13px] tracking-wider border-b-2 transition-colors cursor-pointer"
+                class="pb-1.5 -mb-[9px] text-[13px] font-serif tracking-wider border-b-[1.5px] transition-colors cursor-pointer"
                 :class="
                   rightTab === 'pattern'
-                    ? 'text-[var(--text)] border-[var(--accent)] font-semibold'
-                    : 'text-[var(--muted)] border-transparent hover:text-[var(--accent)]'
+                    ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+                    : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
                 "
               >
-                声律光谱
+                钦定词谱
                 <span v-if="activePattern?.sentences?.length" class="ml-1 text-[11px] font-normal text-[var(--muted)] tabular">
                   {{ activePattern.sentences.length }}句
                 </span>
@@ -174,15 +163,15 @@
                 role="tab"
                 :aria-selected="rightTab === 'info'"
                 @click="rightTab = 'info'"
-                class="pb-2 -mb-[11px] text-[13px] tracking-wider border-b-2 transition-colors cursor-pointer"
+                class="pb-1.5 -mb-[9px] text-[13px] font-serif tracking-wider border-b-[1.5px] transition-colors cursor-pointer"
                 :class="
                   rightTab === 'info'
-                    ? 'text-[var(--text)] border-[var(--accent)] font-semibold'
-                    : 'text-[var(--muted)] border-transparent hover:text-[var(--accent)]'
+                    ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
+                    : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
                 "
               >
                 词牌文献
-                <span v-if="activePattern?.examples?.length" class="ml-1 text-[11px] font-normal text-[var(--accent)] tabular">
+                <span v-if="activePattern?.examples?.length" class="ml-1 text-[11px] font-normal text-[var(--indigo)] tabular">
                   例{{ activePattern.examples.length }}
                 </span>
               </button>
@@ -191,7 +180,7 @@
             <button
               type="button"
               @click="panelOpen = false"
-              class="text-[11px] text-[var(--muted)] hover:text-[var(--accent)] cursor-pointer shrink-0"
+              class="text-[11px] font-serif text-[var(--muted)] hover:text-[var(--indigo)] cursor-pointer shrink-0"
               title="收起右侧参校栏"
             >
               收起
@@ -204,7 +193,6 @@
             :pattern="activePattern"
             :formats="currentPattern?.formats || []"
             :format-index="formatIndex"
-            :match-results="matchResults"
             :pulse-pos="pulsePos"
             :active-line="activeLine"
             @change-format="formatIndex = $event"
@@ -219,7 +207,7 @@
 
           <div
             v-if="rightTab === 'pattern' && hasCipaiInfo"
-            class="mt-3 pt-2.5 border-t border-[var(--line)] flex items-center justify-between text-[11px]"
+            class="mt-2 pt-2 border-t border-[var(--rail-soft)] flex items-center justify-between text-[11px] font-serif"
           >
             <span class="text-[var(--muted)] truncate">
               {{ activePattern?.examples?.[0]?.author ? `例词：${activePattern.examples[0].author}` : '含词牌按语' }}
@@ -227,7 +215,7 @@
             <button
               type="button"
               @click="rightTab = 'info'"
-              class="text-[var(--accent)] hover:underline cursor-pointer shrink-0"
+              class="text-[var(--indigo)] hover:underline cursor-pointer shrink-0"
             >
               查看按语与例词 →
             </button>
@@ -236,13 +224,12 @@
       </aside>
     </div>
 
-    <!-- 专注写作模式下保留底部词谱条 -->
+    <!-- 专注写作模式下保留可展开的底部词谱条 -->
     <div v-if="!panelOpen" class="mt-5">
       <PatternPreview
         :pattern="activePattern"
         :formats="currentPattern?.formats || []"
         :format-index="formatIndex"
-        :match-results="matchResults"
         :pulse-pos="pulsePos"
         :active-line="activeLine"
         @change-format="formatIndex = $event"
@@ -253,20 +240,20 @@
     <!-- 导出诗笺浮层（就地 fixed，禁 Teleport） -->
     <div
       v-if="exportOpen"
-      class="fixed inset-0 z-[55] flex items-start justify-center overflow-y-auto bg-black/65 backdrop-blur-sm p-4"
+      class="fixed inset-0 z-[55] flex items-start justify-center overflow-y-auto bg-black/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="导出诗笺卡片"
       @click.self="exportOpen = false"
     >
-      <div class="w-full max-w-lg my-8 p-5 rounded-[var(--r-lg)] bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--shadow-float)]">
+      <div class="w-full max-w-lg my-8 p-5 bg-[var(--surface)] border border-[var(--line-strong)]">
         <div class="flex items-baseline justify-between mb-3 pb-2 border-b border-[var(--line)]">
           <h3 class="font-serif text-sm text-[var(--text)] m-0">
             诗笺预览 · {{ activePattern?.name || '填词习作' }}
           </h3>
           <button
             type="button"
-            class="text-xs text-[var(--muted)] hover:text-[var(--accent)] px-2 py-1 cursor-pointer"
+            class="text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] px-2 py-1"
             @click="exportOpen = false"
           >
             关闭
@@ -309,7 +296,7 @@ const exportOpen = ref(false);
 const pulsePos = ref(null);
 let pulseTimer = 0;
 
-const { list: cipaiList, loading: cipaiLoading, error: cipaiError, refresh: refreshCipai } = useCipai();
+const { list: cipaiList } = useCipai();
 const {
   selectedId,
   currentPattern,
@@ -354,12 +341,10 @@ const { load: loadDraft, clear: clearStoredDraft } = useDraft({
   text: inputText,
   patternId: selectedId,
   rhymeBook,
-  formatIndex,
 });
 
 const draftRestored = ref(false);
 let pendingPatternId = null;
-let pendingFormatIndex = 0;
 
 const exportGroups = computed(() => splitPoemGroups(inputText.value));
 
@@ -425,48 +410,30 @@ async function copyDraft() {
   } catch (e) {}
 }
 
+// 词牌 JSON 异步加载完成后，补还之前待恢复的 patternId
 watch(cipaiList, (list) => {
   if (pendingPatternId && Array.isArray(list) && list.length > 0) {
     selectPatternById(pendingPatternId);
-    formatIndex.value = pendingFormatIndex;
     pendingPatternId = null;
   }
 });
 
 onMounted(() => {
-  let hasQueryOverride = false;
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const qPattern = params.get('pattern');
-    const qText = params.get('text');
-    if (qPattern) {
-      hasQueryOverride = true;
-      selectPatternById(qPattern);
-      pendingPatternId = qPattern;
-      pendingFormatIndex = 0;
+  const saved = loadDraft();
+  if (saved) {
+    if (saved.rhymeBook) {
+      rhymeBook.value = saved.rhymeBook;
     }
-    if (qText) {
-      hasQueryOverride = true;
-      inputText.value = qText;
-    }
-  } catch (e) {}
-
-  if (!hasQueryOverride) {
-    const saved = loadDraft();
-    if (saved) {
-      if (saved.rhymeBook) rhymeBook.value = saved.rhymeBook;
-      if (typeof saved.formatIndex === 'number') {
-        formatIndex.value = saved.formatIndex;
-        pendingFormatIndex = saved.formatIndex;
-      }
-      if (saved.patternId) {
-        selectPatternById(saved.patternId);
+    if (saved.patternId) {
+      selectPatternById(saved.patternId);
+      // 若词牌列表尚未加载完成，先记住待异步补选
+      if (selectedId.value !== saved.patternId) {
         pendingPatternId = saved.patternId;
       }
-      if (saved.text) {
-        inputText.value = saved.text;
-        draftRestored.value = true;
-      }
+    }
+    if (saved.text) {
+      inputText.value = saved.text;
+      draftRestored.value = true;
     }
   }
 });

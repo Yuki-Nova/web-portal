@@ -1,5 +1,8 @@
 /**
- * useDraft.js — 草稿自动保存（含格式变体 formatIndex）
+ * useDraft.js — 草稿自动保存
+ *
+ * 将用户输入文本 + 当前格律模板 + 韵书选择自动保存到 localStorage，
+ * 页面刷新/误关后自动恢复。文本为空时不保存（避免残留空草稿）。
  */
 
 import { ref, watch } from 'vue'
@@ -7,12 +10,20 @@ import { ref, watch } from 'vue'
 const STORAGE_KEY = 'poetry-draft:v1'
 const SAVE_DEBOUNCE = 400
 
-export function useDraft({ text, patternId, rhymeBook, formatIndex, enabled = true }) {
+/**
+ * @param {object} options
+ * @param {import('vue').Ref<string>} options.text - 输入文本
+ * @param {import('vue').Ref<string>} options.patternId - 当前格律模板 ID
+ * @param {import('vue').Ref<string|null>} options.rhymeBook - 韵书选择（可空）
+ * @param {boolean} [options.enabled=true] - 是否启用（SSR/隐私模式降级）
+ */
+export function useDraft({ text, patternId, rhymeBook, enabled = true }) {
   const restored = ref(false)
   const hasDraft = ref(false)
   const savedAt = ref(null)
   let pendingTimer = null
 
+  /** 读取本地草稿（无/损坏返回 null） */
   function load() {
     if (!enabled) return null
     try {
@@ -27,6 +38,7 @@ export function useDraft({ text, patternId, rhymeBook, formatIndex, enabled = tr
     }
   }
 
+  /** 保存草稿（400ms debounce；空文本则清除） */
   function scheduleSave() {
     if (!enabled) return
     const t = setTimeout(() => {
@@ -40,7 +52,6 @@ export function useDraft({ text, patternId, rhymeBook, formatIndex, enabled = tr
           text: text.value,
           patternId: patternId.value,
           rhymeBook: rhymeBook.value || null,
-          formatIndex: typeof formatIndex?.value === 'number' ? formatIndex.value : 0,
           savedAt: Date.now()
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(draft))
@@ -53,12 +64,11 @@ export function useDraft({ text, patternId, rhymeBook, formatIndex, enabled = tr
     pendingTimer = t
   }
 
-  const deps = formatIndex ? [text, patternId, rhymeBook, formatIndex] : [text, patternId, rhymeBook]
-  watch(deps, () => {
+  watch([text, patternId, rhymeBook], () => {
     if (pendingTimer) clearTimeout(pendingTimer)
     scheduleSave()
   })
-
+  /** 显式清除草稿 */
   function clear() {
     if (pendingTimer) clearTimeout(pendingTimer)
     try {

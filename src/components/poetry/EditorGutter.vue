@@ -1,5 +1,5 @@
 <template>
-  <div ref="gutterRef" class="editor-gutter">
+  <div class="editor-gutter">
     <div
       v-for="(_, li) in lines"
       :key="li"
@@ -24,25 +24,16 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 
 const props = defineProps({
   lines: { type: Array, default: () => [''] },
   errors: { type: Array, default: () => [] },
   activeLine: { type: Number, default: 0 },
   pattern: { type: Object, default: null },
-  scrollTop: { type: Number, default: 0 },
 });
 
 defineEmits(['select-line']);
-const gutterRef = ref(null);
-
-watch(
-  () => props.scrollTop,
-  (st) => {
-    if (gutterRef.value) gutterRef.value.scrollTop = st || 0;
-  }
-);
 
 const errorByLine = computed(() => {
   const map = {};
@@ -68,11 +59,11 @@ function sentenceTitle(s) {
 
 <style scoped>
 .editor-gutter {
-  width: 64px;
-  min-width: 64px;
-  background: var(--surface-2);
+  width: 60px;
+  min-width: 60px;
+  background: var(--bg);
   border-right: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 10px 0;
   user-select: none;
   overflow: hidden;
 }
@@ -81,7 +72,7 @@ function sentenceTitle(s) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 8px 0 9px;
+  padding: 0 7px 0 8px;
   height: 44px;
   position: relative;
   border-left: 2px solid transparent;
@@ -98,26 +89,27 @@ function sentenceTitle(s) {
 .gutter-hint {
   font-size: 10px;
   color: var(--muted);
-  opacity: 0.72;
+  opacity: 0.55;
   pointer-events: none;
 }
 
 .gutter-hint.is-rhyme {
   color: var(--seal-text);
-  opacity: 1;
+  opacity: 0.85;
 }
 
 .gutter-rhyme-mark {
+  font-family: var(--font-display);
   margin-left: 1px;
 }
 
 .gutter-active {
-  background: var(--accent-soft);
-  border-left-color: var(--accent);
+  background: var(--indigo-soft);
+  border-left-color: var(--indigo);
 }
 
 .gutter-active .gutter-num {
-  color: var(--accent);
+  color: var(--indigo);
   font-weight: 700;
 }
 
@@ -128,19 +120,20 @@ function sentenceTitle(s) {
 
 @media (max-width: 640px) {
   .editor-gutter {
-    width: 48px;
-    min-width: 48px;
-    padding: 10px 0;
+    width: 34px;
+    min-width: 34px;
+    padding: 8px 0;
   }
   .gutter-line {
-    height: 30.4px;
-    padding: 0 4px 0 5px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
   }
   .gutter-num {
     font-size: 10px;
   }
   .gutter-hint {
-    font-size: 9px;
+    display: none;
   }
 }
 </style>

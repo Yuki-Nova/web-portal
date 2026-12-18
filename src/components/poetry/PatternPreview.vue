@@ -2,7 +2,7 @@
   <section class="pattern-preview" :class="{ 'pp-embedded': embedded }">
     <header v-if="!embedded" class="pp-header">
       <div class="pp-title">
-        <span class="pp-name">声律光谱矩阵</span>
+        <span class="pp-name">钦定词谱 · 圈点</span>
         <span v-if="pattern" class="pp-meta tabular">
           {{ pattern.charCount || totalChars }} 字 · {{ sentenceCount }} 句
         </span>
@@ -49,13 +49,12 @@
             class="pp-cell"
             :class="[
               cellClass(tone, s.isRhyme && ci === s.pattern.length - 1),
-              liveStateClass(si, ci),
               { 'is-pulsing': isPulsing(si, ci) }
             ]"
-            :title="cellTitle(tone, s.isRhyme && ci === s.pattern.length - 1, si, ci)"
+            :title="cellTitle(tone, s.isRhyme && ci === s.pattern.length - 1)"
             @click.stop="onCellClick(si, ci)"
           >
-            {{ cellGlyph(tone, si, ci) }}
+            {{ cellGlyph(tone) }}
           </button>
         </div>
         <span
@@ -71,9 +70,8 @@
     <footer v-if="embedded || !collapsed" class="pp-legend">
       <span>○ 平</span>
       <span>● 仄</span>
-      <span>◎ 可</span>
-      <span class="pp-leg-ok">■ 合律</span>
-      <span class="pp-leg-rhyme">■ 韵 / 失律</span>
+      <span>◎ 可平可仄</span>
+      <span class="pp-leg-rhyme">朱圈 韵脚</span>
     </footer>
   </section>
 </template>
@@ -87,7 +85,6 @@ const props = defineProps({
   formatIndex: { type: Number, default: 0 },
   pulsePos: { type: Object, default: null },
   activeLine: { type: Number, default: 0 },
-  matchResults: { type: Array, default: () => [] },
   embedded: { type: Boolean, default: false },
 });
 
@@ -106,36 +103,6 @@ const sentenceCount = computed(() => sentences.value.length);
 const totalChars = computed(() =>
   sentences.value.reduce((sum, s) => sum + (s.pattern?.length || 0), 0)
 );
-
-// 过滤 skip/punct 后映射到模板格点 (si, ci)，兼容同行多句（sentenceIndex/patternCol）
-const liveCellMap = computed(() => {
-  const map = new Map();
-  (props.matchResults || []).forEach((line, li) => {
-    let fallbackCol = 0;
-    (line || []).forEach((item) => {
-      if (!item || item.status === 'skip') return;
-      const si = typeof item.sentenceIndex === 'number' ? item.sentenceIndex : li;
-      const ci = typeof item.patternCol === 'number' ? item.patternCol : fallbackCol;
-      fallbackCol += 1;
-      map.set(`${si}:${ci}`, item);
-    });
-  });
-  return map;
-});
-
-function liveItem(si, ci) {
-  return liveCellMap.value.get(`${si}:${ci}`) || null;
-}
-
-function liveStateClass(si, ci) {
-  const item = liveItem(si, ci);
-  if (!item) return '';
-  if (item.status === 'tone-error' || item.status === 'rhyme-warn') return 'is-live-err';
-  if (item.status === 'ok-rhyme') return 'is-live-rhyme-ok';
-  if (item.status === 'ok') return 'is-live-ok';
-  if (item.status === 'multi-tone') return 'is-live-multi';
-  return '';
-}
 
 function scrollActiveIntoView(lineIdx) {
   nextTick(() => {
@@ -166,9 +133,7 @@ function isPulsing(si, ci) {
   return props.pulsePos && props.pulsePos.line === si && props.pulsePos.col === ci;
 }
 
-function cellGlyph(tone, si, ci) {
-  const live = liveItem(si, ci);
-  if (live?.char) return live.char;
+function cellGlyph(tone) {
   if (tone === '平') return '○';
   if (tone === '仄') return '●';
   if (tone === '可平可仄') return '◎';
@@ -185,7 +150,7 @@ function cellClass(tone, isRowEndRhyme) {
   };
 }
 
-function cellTitle(tone, isRowEndRhyme, si, ci) {
+function cellTitle(tone, isRowEndRhyme) {
   const base =
     tone === '平'
       ? '平声'
@@ -196,10 +161,7 @@ function cellTitle(tone, isRowEndRhyme, si, ci) {
           : tone === '韵脚'
             ? '韵脚'
             : tone;
-  const expectLabel = isRowEndRhyme && tone !== '韵脚' ? `${base}（韵脚）` : base;
-  const live = liveItem(si, ci);
-  if (!live) return expectLabel;
-  return `「${live.char}」实为${live.actual} · 应为${expectLabel}`;
+  return isRowEndRhyme && tone !== '韵脚' ? `${base}（韵脚）` : base;
 }
 
 function onCellClick(si, ci) {
@@ -214,15 +176,14 @@ function onRowClick(si) {
 <style scoped>
 .pattern-preview {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 14px 16px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
 }
 
 .pattern-preview.pp-embedded {
   background: transparent;
   border: 0;
-  border-radius: 0;
   padding: 0;
 }
 
@@ -232,7 +193,7 @@ function onRowClick(si) {
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rail-soft);
 }
 
 .pp-title {
@@ -246,6 +207,8 @@ function onRowClick(si) {
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
 }
 
 .pp-meta {
@@ -256,30 +219,32 @@ function onRowClick(si) {
 
 .pp-toggle {
   font-size: 11px;
+  font-family: var(--font-display);
   color: var(--muted);
   background: transparent;
   border: 0;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 2px 4px;
 }
 
 .pp-toggle:hover {
-  color: var(--accent);
+  color: var(--indigo);
 }
 
 .pp-format-bar {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 8px 0 6px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--rail-soft);
 }
 
 .pp-format-btn {
   font-size: 12px;
+  font-family: var(--font-display);
   padding: 2px 2px 4px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1.5px solid transparent;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -287,12 +252,12 @@ function onRowClick(si) {
 }
 
 .pp-format-btn:hover {
-  color: var(--accent);
+  color: var(--indigo);
 }
 
 .pp-format-btn.active {
   color: var(--text);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--indigo);
   font-weight: 600;
 }
 
@@ -300,7 +265,7 @@ function onRowClick(si) {
   padding: 8px 0 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   max-height: 270px;
   overflow-y: auto;
   position: relative;
@@ -314,24 +279,23 @@ function onRowClick(si) {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 6px;
-  border-radius: var(--r-sm);
+  padding: 3px 6px 3px 4px;
   border-left: 2px solid transparent;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .pp-row:hover {
-  background: var(--accent-soft);
+  background: var(--indigo-soft);
 }
 
 .pp-row.is-active {
-  background: var(--accent-soft);
-  border-left-color: var(--accent);
+  background: var(--indigo-soft);
+  border-left-color: var(--indigo);
 }
 
 .pp-row.is-active .pp-row-no {
-  color: var(--accent);
+  color: var(--indigo);
   font-weight: 700;
 }
 
@@ -347,7 +311,7 @@ function onRowClick(si) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
@@ -356,61 +320,44 @@ function onRowClick(si) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 24px;
+  width: 20px;
+  height: 22px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  border-radius: 0;
   background: transparent;
-  font-family: var(--font-poem);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
   user-select: none;
-  transition: transform 100ms ease, background-color 140ms ease, border-color 140ms ease;
+  transition: transform 100ms ease, background-color 140ms ease;
 }
 
 .pp-cell:hover {
-  transform: scale(1.12);
-  border-color: var(--accent);
+  transform: scale(1.16);
+  color: var(--indigo);
 }
 
-.pp-ping { color: var(--text); }
-.pp-ze { color: var(--muted); }
-.pp-ke { color: var(--muted); opacity: 0.72; }
+.pp-ping {
+  color: var(--text);
+}
+
+.pp-ze {
+  color: var(--muted);
+}
+
+.pp-ke {
+  color: var(--muted);
+  opacity: 0.72;
+}
 
 .pp-yun {
   color: var(--seal-text);
   background: var(--seal-soft);
   border-color: var(--seal-border);
-  font-weight: 600;
-  opacity: 1;
-}
-
-.pp-cell.is-live-ok {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: rgb(var(--accent-rgb) / 0.35);
-}
-
-.pp-cell.is-live-rhyme-ok {
-  color: var(--ok);
-  background: rgb(var(--accent-rgb) / 0.14);
-  border-color: var(--ok);
-  font-weight: 600;
-}
-
-.pp-cell.is-live-err {
-  color: var(--seal-text);
-  background: var(--seal-soft);
-  border-color: var(--seal);
   font-weight: 700;
-}
-
-.pp-cell.is-live-multi {
-  color: var(--accent-2);
-  background: var(--color-multi-bg);
-  border-color: var(--color-multi-border);
+  opacity: 1;
 }
 
 .pp-cell.is-pulsing {
@@ -424,7 +371,7 @@ function onRowClick(si) {
   }
   50% {
     background: var(--seal);
-    color: #fffaf8;
+    color: var(--bg);
     border-color: var(--seal);
   }
 }
@@ -433,24 +380,32 @@ function onRowClick(si) {
   margin-left: auto;
   padding-left: 6px;
   font-size: 11px;
+  font-family: var(--font-display);
   flex-shrink: 0;
   white-space: nowrap;
 }
 
-.pp-rhyme-ping { color: var(--accent); }
-.pp-rhyme-ze { color: var(--seal-text); }
+.pp-rhyme-ping {
+  color: var(--indigo);
+}
+
+.pp-rhyme-ze {
+  color: var(--seal-text);
+}
 
 .pp-legend {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rail-soft);
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   font-size: 11px;
   color: var(--muted);
+  font-family: var(--font-sans);
 }
 
-.pp-leg-ok { color: var(--accent); }
-.pp-leg-rhyme { color: var(--seal-text); }
+.pp-leg-rhyme {
+  color: var(--seal-text);
+}
 </style>

@@ -18,14 +18,14 @@ allPosts.forEach((post) => {
 const sortedTags = Object.keys(tagMap).sort((a, b) => tagMap[b] - tagMap[a]);
 ---
 
-<BaseLayout title="标签 · yuki's stop" description="按体裁标签索引">
-  <div class="py-2 sm:py-4 max-w-[50rem] mx-auto space-y-8">
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5">
+<BaseLayout title="标签 · yuki's stop" description="按体裁标签">
+  <div class="py-2 sm:py-4 max-w-[46rem] mx-auto">
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5 mb-8">
       <div>
-        <div class="text-[11px] tabular text-[var(--accent)] tracking-[0.18em] mb-1.5">
-          PROSODY TAG INDEX
+        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1.5">
+          韵体索引
         </div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.12em] m-0">
+        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.14em]">
           标签
         </h1>
       </div>
@@ -34,15 +34,15 @@ const sortedTags = Object.keys(tagMap).sort((a, b) => tagMap[b] - tagMap[a]);
       </div>
     </header>
 
-    <div class="astro-card p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
       {sortedTags.map((tag, idx) => (
         <a
           href={`/tags/${encodeURIComponent(tag)}/`}
           class="wenku-entry group flex items-baseline justify-between gap-3"
         >
           <span class="wenku-entry__title font-serif text-base flex items-baseline gap-2.5 min-w-0">
-            <span class="text-xs text-[var(--accent)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
-            <span class="truncate">{tag}</span>
+            <span class="text-xs text-[var(--indigo)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
+            <span class="truncate group-hover:underline underline-offset-4 decoration-[var(--indigo)]">{tag}</span>
           </span>
           <span class="text-xs tabular text-[var(--muted)] flex-shrink-0">
             {tagMap[tag]} 篇

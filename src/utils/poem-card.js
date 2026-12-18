@@ -1,42 +1,37 @@
 /**
- * 诗词「星轨雕版诗笺」PNG 渲染器（纯 canvas，零依赖，浏览器端运行）。
- * 支持夜幕天文台（dark）与冷雪釉（light）双主题，且自动剔除 Markdown 图片语法。
+ * 诗词「笺纸卡片」渲染（纯 canvas，零依赖，浏览器端运行）。
+ *
+ * 版式：宣纸底 + 双层细界格；标题横排居左上；正文**竖排**、自右向左逐列；
+ * 同一句内按标点断成短列，原诗的「行」（上阕/下阕、每一联）之间留更宽的列间距；
+ * 左下角一枚朱砂小印（与文章页脚同一枚「雪」印），右下角落款。
+ *
+ * 为什么用 canvas 而不是 SVG：需要一键导出 PNG（下载/写剪贴板），
+ * canvas 的 toDataURL/toBlob 是浏览器原生能力，不需要任何依赖或服务端渲染。
+ *
+ * 字体走系统字体栈（楷体优先），因此**导出结果依赖本机字体**：Windows 上是楷体，
+ * macOS 上是 Kaiti SC，都没有时回退宋体/衬线体——版式不会崩，只是字形不同。
  */
-const THEMES = {
-  dark: {
-    paper: '#090e1a',
-    card: '#111827',
-    ink: '#edf2f7',
-    inkFaint: '#94a3b8',
-    accent: '#5eead4',
-    seal: '#f06449',
-    sealText: '#fffaf8',
-    hairline: 'rgba(148, 163, 184, 0.22)',
-  },
-  light: {
-    paper: '#f5f7fb',
-    card: '#ffffff',
-    ink: '#0f172a',
-    inkFaint: '#475569',
-    accent: '#0f766e',
-    seal: '#c83e37',
-    sealText: '#fffaf8',
-    hairline: 'rgba(15, 23, 42, 0.14)',
-  },
-};
+const PAPER = '#f9f8f5';
+const INK = '#1f2124';
+const INK_FAINT = '#9ca3af';
+const SEAL = '#a61b29';
+const HAIRLINE = '#e8e6e1';
+const FONT_KAI = '"Kaiti SC", "KaiTi", "STKaiti", "Noto Serif SC", "Songti SC", serif';
+const FONT_SERIF = 'Georgia, "Times New Roman", serif';
 
-const FONT_SERIF = '"Noto Serif SC", "Songti SC", "STSong", serif';
-const FONT_MONO = '"JetBrains Mono", "Inter", monospace';
-
-const CHAR_SIZE = 56;
-const CHAR_LINE = 1.2;
+const CHAR_SIZE = 58;
+const CHAR_LINE = 1.18;
 const COL_STEP = 84;
-const TITLE_SIZE = 40;
-const META_SIZE = 19;
+const TITLE_SIZE = 42;
+const META_SIZE = 20;
+/** 同句内两列 vs 换行两列之间的额外间距差 */
 const GROUP_GAP = 34;
+/** 每幅最多排多少列，超出换下一幅（避免长调排成两三米宽的窄带） */
 const BAND_COLUMNS = 10;
+/** 幅与幅之间的纵向间距 */
 const BAND_GAP = 62;
 
+/** 把一个「行」按标点断成短列（标点保留在列末尾）。 */
 function sliceClauses(line) {
   return line
     .split(/(?<=[，。；：、？！,.!?;])/)
@@ -44,6 +39,7 @@ function sliceClauses(line) {
     .filter(Boolean);
 }
 
+/** 把若干「行」切成竖排组：外层是原行，内层是该行按标点断出的短列。 */
 function toGroups(lines) {
   return lines
     .map((line) => line.trim())
@@ -53,19 +49,25 @@ function toGroups(lines) {
 }
 
 /**
- * 清理 Markdown 正文中的图片语法、代码块与排版符号，只抽取纯诗行切分为竖排组。
+ * 把 markdown 正文切成「竖排组」：外层是原诗的行，内层是该行按标点断出的短列。
+ * 只做展示用切分，不改动任何文字（标点保留在每列末尾）。
  */
 export function splitPoemGroups(body) {
-  const cleaned = String(body ?? '')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[*_`>#]/g, '');
-  return toGroups(cleaned.split(/\r?\n/));
+  return toGroups(
+    String(body ?? '')
+      .replace(/[*_`>#]/g, '')
+      .split(/\r?\n/),
+  );
 }
 
+/**
+ * 从诗词墙用的 HTML 片段取竖排组。
+ *
+ * 诗词墙的数据源 `src/data/poetry-wall.json` 里存的是 HTML（`<p>` 分段、`<br>` 断行），
+ * 不是 markdown，所以单开一个入口；这里只做最小实体还原，不引入 HTML 解析器。
+ */
 export function splitGroupsFromHtml(html) {
   const text = String(html ?? '')
-    .replace(/<img\b[^>]*>/gi, '')
     .replace(/<\s*br\s*\/?>/gi, '\n')
     .replace(/<\s*\/\s*(p|div)\s*>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -80,21 +82,15 @@ export function splitGroupsFromHtml(html) {
 }
 
 /**
- * 渲染卡片并返回 canvas。
+ * 渲染卡片并返回 canvas（不插入 DOM，由调用方决定怎么用）。
  * @param {{title: string, groups: string[][], date?: string, tags?: string[], seal?: string, brand?: string}} data
- * @param {{scale?: number, theme?: 'dark'|'light'}} [options]
+ * @param {{scale?: number}} [options] scale 为像素倍率（导出用 2 = 高清）
  */
 export function renderPoemCard(data, options = {}) {
   const scale = options.scale ?? 2;
-  const activeTheme =
-    options.theme ||
-    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light'
-      ? 'light'
-      : 'dark');
-  const palette = THEMES[activeTheme] || THEMES.dark;
-
   const { title = '', groups = [], date = '', tags = [], seal = '雪', brand = 'yukinova.top' } = data;
 
+  // 摊平成列，同时记录每列之前应额外留出的组间距
   const columns = [];
   groups.slice(0, 16).forEach((group, groupIndex) => {
     group.slice(0, 8).forEach((clause, clauseIndex) => {
@@ -106,10 +102,13 @@ export function renderPoemCard(data, options = {}) {
   });
   if (columns.length === 0) columns.push({ text: title || '（无正文）', gapBefore: 0 });
 
+  // 分「幅」：一首长调（如 27 列的《水龙吟》）排成一整条会变成两三米宽的窄带，
+  // 既不像笺纸也没法分享。超过 BAND_COLUMNS 列就换下一幅，幅幅自上而下堆叠。
   const bands = [];
   for (let i = 0; i < columns.length; i += BAND_COLUMNS) {
     const slice = columns.slice(i, i + BAND_COLUMNS).map((c, idx) => ({
       ...c,
+      // 每幅的第一列不继承组间距（那是上一幅的断点，不是本幅的首列）
       gapBefore: idx === 0 ? 0 : c.gapBefore,
     }));
     bands.push({
@@ -120,63 +119,62 @@ export function renderPoemCard(data, options = {}) {
   }
 
   const padX = 104;
-  const padTop = 148;
-  const padBottom = 136;
+  const padTop = 140;
+  const padBottom = 132;
   const bandsWidth = Math.max(...bands.map((b) => b.width));
   const bandsHeight = bands.reduce((sum, b) => sum + b.lines * CHAR_SIZE * CHAR_LINE, 0);
 
+  // 先建 canvas 只是为了拿 ctx 量字：标题（如「雨后花枝尽伏2024.6.17」）比短诗的正文还宽，
+  // 量完后把标题/副信息所需宽度并进卡片宽度，否则宽标题会被裁掉。
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  ctx.font = `600 ${TITLE_SIZE}px ${FONT_SERIF}`;
+  ctx.font = `600 ${TITLE_SIZE}px ${FONT_KAI}`;
   const titleWidth = ctx.measureText(title).width;
   const metaText = [date, ...(tags ?? [])].filter(Boolean).join(' · ');
-  ctx.font = `${META_SIZE}px ${FONT_MONO}`;
+  ctx.font = `${META_SIZE}px ${FONT_KAI}`;
   const metaWidth = metaText ? ctx.measureText(metaText).width : 0;
 
-  const contentWidth = padX * 2 + Math.max(bandsWidth + 24, titleWidth + metaWidth + 64);
-  const width = Math.max(580, contentWidth);
-  const height = Math.max(640, padTop + bandsHeight + (bands.length - 1) * BAND_GAP + padBottom);
+  const contentWidth = padX * 2 + Math.max(bandsWidth + 24, titleWidth + metaWidth + 56);
+  const width = Math.max(560, contentWidth);
+  const height = Math.max(
+    620,
+    padTop + bandsHeight + (bands.length - 1) * BAND_GAP + padBottom,
+  );
 
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
   ctx.scale(scale, scale);
 
-  // 背景与光学内框
-  ctx.fillStyle = palette.paper;
+  // 宣纸底 + 双层界格
+  ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, width - 2, height - 2);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(26, 26, width - 52, height - 52);
 
-  ctx.fillStyle = palette.card;
-  ctx.fillRect(24, 24, width - 48, height - 48);
-
-  ctx.strokeStyle = palette.hairline;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(24, 24, width - 48, height - 48);
-
-  // 顶部极光细线装饰
-  ctx.fillStyle = palette.accent;
-  ctx.fillRect(24, 24, Math.min(180, width - 48), 3);
-
-  // 标题
+  // 标题（横排，左上）
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = palette.ink;
-  ctx.font = `600 ${TITLE_SIZE}px ${FONT_SERIF}`;
-  ctx.fillText(title, padX - 24, 102);
+  ctx.fillStyle = INK;
+  ctx.font = `600 ${TITLE_SIZE}px ${FONT_KAI}`;
+  ctx.fillText(title, padX - 26, 100);
 
-  // 副信息
+  // 副信息（日期 · 标签，右上）
   if (metaText) {
-    ctx.fillStyle = palette.inkFaint;
-    ctx.font = `${META_SIZE}px ${FONT_MONO}`;
+    ctx.fillStyle = INK_FAINT;
+    ctx.font = `${META_SIZE}px ${FONT_KAI}`;
     ctx.textAlign = 'right';
-    ctx.fillText(metaText, width - (padX - 24), 98);
+    ctx.fillText(metaText, width - (padX - 26), 96);
     ctx.textAlign = 'left';
   }
 
-  // 正文竖排
-  ctx.font = `${CHAR_SIZE}px ${FONT_SERIF}`;
+  // 正文竖排：自右向左逐列，逐幅自上而下
+  ctx.font = `${CHAR_SIZE}px ${FONT_KAI}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = palette.ink;
+  ctx.fillStyle = INK;
   let bandTop = padTop;
   bands.forEach((band) => {
     let cursorX = width - padX;
@@ -192,26 +190,35 @@ export function renderPoemCard(data, options = {}) {
     bandTop += band.lines * CHAR_SIZE * CHAR_LINE + BAND_GAP;
   });
 
-  // 朱砂方印（2px 锐利篆印）
-  const sealSize = 72;
-  const sealX = padX - 24;
-  const sealY = height - padBottom + 24;
-  ctx.fillStyle = palette.seal;
-  ctx.fillRect(sealX, sealY, sealSize, sealSize);
-  ctx.fillStyle = palette.sealText;
-  ctx.font = `700 42px ${FONT_SERIF}`;
-  ctx.fillText(seal, sealX + sealSize / 2, sealY + sealSize / 2 + 2);
+  // 朱砂小印（左下角）
+  const sealSize = 76;
+  const sealX = padX - 26;
+  const sealY = height - padBottom + 26;
+  const r = 8;
+  ctx.fillStyle = SEAL;
+  ctx.beginPath();
+  ctx.moveTo(sealX + r, sealY);
+  ctx.arcTo(sealX + sealSize, sealY, sealX + sealSize, sealY + sealSize, r);
+  ctx.arcTo(sealX + sealSize, sealY + sealSize, sealX, sealY + sealSize, r);
+  ctx.arcTo(sealX, sealY + sealSize, sealX, sealY, r);
+  ctx.arcTo(sealX, sealY, sealX + sealSize, sealY, r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = PAPER;
+  ctx.font = `46px ${FONT_KAI}`;
+  ctx.fillText(seal, sealX + sealSize / 2, sealY + sealSize / 2 + 3);
 
-  // 落款
-  ctx.fillStyle = palette.inkFaint;
-  ctx.font = `18px ${FONT_MONO}`;
+  // 落款（与印同排，向右）
+  ctx.fillStyle = INK_FAINT;
+  ctx.font = `18px ${FONT_SERIF}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(brand, sealX + sealSize + 18, sealY + sealSize - 10);
+  ctx.fillText(brand, sealX + sealSize + 18, sealY + sealSize - 12);
 
   return canvas;
 }
 
+/** 导出 PNG Blob（供下载 / 写剪贴板）。 */
 export function canvasToPngBlob(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {

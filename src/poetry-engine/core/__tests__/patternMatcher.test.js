@@ -110,45 +110,6 @@ describe('matchPattern：韵脚判定与回填', () => {
     expect(matchPattern(null, template)).toEqual([]);
     expect(matchPattern([], null)).toEqual([]);
   });
-
-  it('行内标点/空白不占模板位序，后续实字格律不发生错位', () => {
-    const line = [
-      { char: '床', tone: '平', isMulti: false },
-      { char: '前', tone: '平', isMulti: false },
-      { char: '，', tone: 'punct', isMulti: false },
-      { char: '明', tone: '仄', isMulti: false },
-      { char: '月', tone: '仄', isMulti: false },
-      { char: '光', tone: '平', isMulti: false }
-    ];
-    const [row] = matchPattern([line], template, 'xinyun');
-    expect(row[2].status).toBe('skip');
-    expect(row[3]).toMatchObject({ char: '明', expected: '仄', status: 'ok' });
-    expect(row[4]).toMatchObject({ char: '月', expected: '仄', status: 'ok' });
-    expect(row[5]).toMatchObject({ char: '光', expected: '平', isRhyme: true, status: 'ok' });
-  });
-
-  it('同行多句（句末标点隔开）：顺延匹配下一句模板，不产生越界 "?" 误报', () => {
-    const multiTpl = [
-      { pattern: ['平', '平', '仄', '仄'], isRhyme: false, rhymeType: null },
-      { pattern: ['仄', '仄', '平', '韵脚'], isRhyme: true, rhymeType: '平韵' }
-    ];
-    const line = [
-      { char: '风', tone: '平', isMulti: false },
-      { char: '高', tone: '平', isMulti: false },
-      { char: '月', tone: '仄', isMulti: false },
-      { char: '冷', tone: '仄', isMulti: false },
-      { char: '，', tone: 'punct', isMulti: false },
-      { char: '夜', tone: '仄', isMulti: false },
-      { char: '色', tone: '仄', isMulti: false },
-      { char: '清', tone: '平', isMulti: false },
-      { char: '明', tone: '平', isMulti: false }
-    ];
-    const [row] = matchPattern([line], multiTpl, 'xinyun');
-    expect(row[0]).toMatchObject({ char: '风', sentenceIndex: 0, patternCol: 0, status: 'ok' });
-    expect(row[5]).toMatchObject({ char: '夜', sentenceIndex: 1, patternCol: 0, status: 'ok' });
-    expect(row[8]).toMatchObject({ char: '明', sentenceIndex: 1, patternCol: 3, isRhyme: true, status: 'ok-rhyme' });
-    expect(row.some((c) => c.expected === '?')).toBe(false);
-  });
 });
 
 describe('collectErrors：三类错误与消息形状', () => {

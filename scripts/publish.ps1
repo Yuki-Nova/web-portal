@@ -234,12 +234,10 @@ if ($SkipBuild) {
 Step '产物断言'
 if (-not (Test-Path $distPath)) { Die 'dist 目录不存在，构建可能失败' }
 
-# 必备产物清单：新增前端入口时必须同步加到这里，否则构建不完整也能上线
-# （2026-10-06 随 SEO 与 RSS 补齐，2026-10-10 补 playlist.json，
-#  2026-12-17 改版补三个按需数据端点 tone-quick.json / poems-index.json / cipai-index.json）。
+# 必备产物清单：新增前端入口（RSS / robots / sitemap / 分享图 / 歌单数据）时必须同步加到这里，
+# 否则构建不完整也能上线（2026-10-06 随 SEO 与 RSS 一起补齐，2026-10-10 补 playlist.json）。
 $required = @('index.html', '404.html', 'search-index.json', 'gallery.json', 'cipai.json',
-    'playlist.json', 'rss.xml', 'robots.txt', 'sitemap-index.xml', 'og-default.png',
-    'tone-quick.json', 'poems-index.json', 'cipai-index.json')
+    'playlist.json', 'rss.xml', 'robots.txt', 'sitemap-index.xml', 'og-default.png')
 foreach ($r in $required) {
     if (-not (Test-Path (Join-Path $distPath $r))) { Die ("产物缺少必要文件：" + $r) }
 }
@@ -427,9 +425,6 @@ if ($NoVerify) {
         @{ Path = '/search-index.json'; Expect = 200; Name = '检索索引' },
         @{ Path = '/gallery.json'; Expect = 200; Name = '相册快照' },
         @{ Path = '/playlist.json'; Expect = 200; Name = '歌单数据' },
-        @{ Path = '/tone-quick.json'; Expect = 200; Name = '平仄快查表' },
-        @{ Path = '/poems-index.json'; Expect = 200; Name = '诗词墙索引' },
-        @{ Path = '/cipai-index.json'; Expect = 200; Name = '词牌索引' },
         @{ Path = '/rss.xml'; Expect = 200; Name = 'RSS 订阅源' },
         @{ Path = '/robots.txt'; Expect = 200; Name = 'robots 声明' },
         @{ Path = '/sitemap-index.xml'; Expect = 200; Name = '站点地图' },

@@ -1,18 +1,18 @@
 /* ============================================================================
- * src/styles/tokens.css · 星轨雕版（Nocturne Astrolabe）
+ * src/styles/tokens.css · 清峻文库 × 雪竹铅印（全站统一设计令牌）
  * ----------------------------------------------------------------------------
- * 1. 夜幕主场（data-theme="dark"，无明确浅色偏好时默认夜幕）：冬夜深靛 + 极光冰青 + 赤朱落印。
- * 2. 昼间伴生（data-theme="light"）：冷雪釉白 + 松青深翠 + 朱砂印。
- * 3. 与 frontend-redesign/tokens.css 保持完全一致；清除全部旧 poetry_tool 冗余别名。
+ * 1. 全站零圆角（--r-*: 0px），去重框、去阴影，靠表层微差 + 单向 1px 细线 + 留白分层。
+ * 2. 界面无彩：只有「花青/霜蓝」（--indigo）与「朱砂」（--seal）。
+ * 3. 惜朱如印：花青负责结构、链接、焦点与激活态；朱砂只做方印、韵脚、批注与点睛。
+ * 4. 末尾保留 Tailwind 3 通道映射与诗词工坊兼容别名（阶段 5/8 逐步收口）。
  * ========================================================================== */
 
 :root {
-  --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
-  --font-poem: "Noto Serif SC", "LXGW WenKai", "Kaiti SC", "Songti SC", serif;
-  --font-ui: "Inter", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-sans: var(--font-ui);
-  --font-mono: "JetBrains Mono", "Sarasa Mono SC", ui-monospace, Consolas, monospace;
-  --font-serif: var(--font-display);
+  --font-display: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Serif SC", "Songti SC", serif;
+  --font-poem: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  --font-ui: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Sarasa Mono SC", "JetBrains Mono", ui-monospace, Consolas, monospace;
 
   /* 字号阶梯 */
   --text-xs: 0.75rem;
@@ -26,10 +26,10 @@
   --text-4xl: 3.25rem;
 
   --leading-ui: 1.55;
-  --leading-read: 2.05;
+  --leading-read: 2.1;
   --leading-column: 2.15;
 
-  /* 间距 / 版心 / 分阶圆角 / 动效 / 层级 */
+  /* 间距 / 版心 / 零圆角 / 动效 / 层级 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -39,21 +39,19 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  --w-read: 48rem;
-  --w-home: 68rem;
-  --w-wide: 78rem;
+  --w-read: 46rem;
+  --w-home: 62rem;
+  --w-wide: 74rem;
   --gutter: var(--sp-6);
 
-  --r-seal: 2px;
-  --r-sm: 4px;
-  --r-md: 8px;
-  --r-lg: 14px;
-  --r-pill: 9999px;
+  --r-sm: 0px;
+  --r-md: 0px;
+  --r-lg: 0px;
 
-  --t-fast: 150ms;
-  --t-base: 240ms;
-  --t-slow: 360ms;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-base: 220ms;
+  --t-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --z-nav: 20;
   --z-sticky: 30;
@@ -62,141 +60,188 @@
   --z-toast: 70;
 }
 
-/* ── 夜 · 冬夜天文台（默认主场） ── */
-:root,
+[data-surface="workbench"] {
+  --font-ui: var(--font-sans);
+}
+
+/* ── 昼 · 雪竹纸（默认，data-theme 缺失或为 light） ── */
+:root {
+  color-scheme: light;
+  --bg: #F2F4F0;
+  --bg-rgb: 242 244 240;
+  --surface: #F9FAF7;
+  --surface-rgb: 249 250 247;
+  --surface-2: #E8ECE5;
+  --surface-2-rgb: 232 236 229;
+
+  --text: #191D22;
+  --text-rgb: 25 29 34;
+  --muted: #58616D;
+  --muted-rgb: 88 97 109;
+  --faint: rgba(25, 29, 34, 0.36);
+
+  --line: rgba(39, 73, 109, 0.20);
+  --line-strong: rgba(39, 73, 109, 0.38);
+  --rail: rgba(39, 73, 109, 0.24);
+  --rail-soft: rgba(39, 73, 109, 0.09);
+
+  --indigo: #27496D;
+  --indigo-rgb: 39 73 109;
+  --indigo-soft: rgba(39, 73, 109, 0.07);
+  --ice: var(--indigo);
+
+  --seal: #B5322A;
+  --seal-rgb: 181 50 42;
+  --seal-text: #B5322A;
+  --seal-soft: rgba(181, 50, 42, 0.08);
+  --seal-border: rgba(181, 50, 42, 0.34);
+
+  --inverse-bg: #191D22;
+  --inverse-text: #F2F4F0;
+
+  --ok: #2F6F5E;
+  --warn: #7A5A16;
+  --danger: #A33124;
+  --info: var(--indigo);
+  --overlay: #000000;
+
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--indigo);
+
+  /* 语义状态 */
+  --color-error-bg: rgba(181, 50, 42, 0.08);
+  --color-error-text: #B5322A;
+  --color-multi-bg: rgba(39, 73, 109, 0.07);
+  --color-multi-text: #27496D;
+  --color-multi-border: rgba(39, 73, 109, 0.35);
+}
+
+/* ── 夜 · 松烟墨（data-theme="dark"） ── */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #090e1a;
-  --bg-rgb: 9 14 26;
-  --surface: #111827;
-  --surface-rgb: 17 24 39;
-  --surface-2: #182338;
-  --surface-2-rgb: 24 35 56;
-  --surface-glass: rgba(17, 24, 39, 0.72);
+  --bg: #13161A;
+  --bg-rgb: 19 22 26;
+  --surface: #181C22;
+  --surface-rgb: 24 28 34;
+  --surface-2: #20252D;
+  --surface-2-rgb: 32 37 45;
 
-  --text: #edf2f7;
-  --text-rgb: 237 242 247;
-  --muted: #94a3b8;
-  --muted-rgb: 148 163 184;
-  --faint: rgba(237, 242, 247, 0.42);
+  --text: #E6E5DE;
+  --text-rgb: 230 229 222;
+  --muted: #98A1AC;
+  --muted-rgb: 152 161 172;
+  --faint: rgba(230, 229, 222, 0.34);
 
-  --line: rgba(148, 163, 184, 0.16);
-  --line-strong: rgba(148, 163, 184, 0.30);
-  --rail: rgba(94, 234, 212, 0.24);
-  --rail-soft: rgba(148, 163, 184, 0.10);
+  --line: rgba(143, 176, 208, 0.20);
+  --line-strong: rgba(143, 176, 208, 0.36);
+  --rail: rgba(143, 176, 208, 0.26);
+  --rail-soft: rgba(143, 176, 208, 0.10);
 
-  --accent: #5eead4;
-  --accent-rgb: 94 234 212;
-  --accent-2: #38bdf8;
-  --accent-2-rgb: 56 189 248;
-  --accent-soft: rgba(94, 234, 212, 0.10);
-  --indigo: var(--accent);
-  --indigo-rgb: var(--accent-rgb);
-  --indigo-soft: var(--accent-soft);
+  --indigo: #8FB0D0;
+  --indigo-rgb: 143 176 208;
+  --indigo-soft: rgba(143, 176, 208, 0.09);
+  --ice: var(--indigo);
 
-  --seal: #f06449;
-  --seal-rgb: 240 100 73;
-  --seal-text: #ff7b63;
-  --seal-soft: rgba(240, 100, 73, 0.14);
-  --seal-border: rgba(240, 100, 73, 0.42);
+  --seal: #E56450;
+  --seal-rgb: 229 100 80;
+  --seal-text: #E56450;
+  --seal-soft: rgba(229, 100, 80, 0.12);
+  --seal-border: rgba(229, 100, 80, 0.36);
 
-  --inverse-bg: #edf2f7;
-  --inverse-text: #090e1a;
+  --inverse-bg: #E6E5DE;
+  --inverse-text: #13161A;
 
-  --ok: #34d399;
-  --warn: #fbbf24;
-  --danger: #f87171;
-  --info: var(--accent-2);
-  --overlay: #040710;
+  --ok: #6FAE9D;
+  --warn: #D9A75E;
+  --danger: #FF8A7A;
+  --info: var(--indigo);
+  --overlay: #000000;
 
-  --shadow-card: 0 12px 32px -12px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.12);
-  --shadow-float: 0 24px 64px -16px rgba(2, 6, 23, 0.85), 0 0 0 1px rgba(94, 234, 212, 0.18);
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --color-error-bg: rgba(229, 100, 80, 0.14);
+  --color-error-text: #E56450;
+  --color-multi-bg: rgba(143, 176, 208, 0.12);
+  --color-multi-text: #8FB0D0;
+  --color-multi-border: rgba(143, 176, 208, 0.40);
+}
 
-  --color-error-bg: var(--seal-soft);
-  --color-error-text: var(--seal-text);
-  --color-multi-bg: rgba(56, 189, 248, 0.12);
-  --color-multi-text: var(--accent-2);
-  --color-multi-border: rgba(56, 189, 248, 0.38);
-
+/* ── 填词引擎语义色（○平 ●仄 ◎可，花青+朱批+形状编码） ── */
+:root {
   --tone-ping: var(--text);
   --tone-ze: var(--muted);
   --tone-ke: var(--muted);
   --tone-rhyme: var(--seal-text);
   --tone-rhyme-bg: var(--seal-soft);
-  --tone-rhyme-text: var(--seal-text);
-  --tone-ping-bg: rgba(237, 242, 247, 0.08);
   --tone-error: var(--seal-text);
-  --tone-multi: var(--accent-2);
+  --tone-multi: var(--indigo);
   --tone-unknown: var(--muted);
 }
 
-/* ── 昼 · 冷雪釉 ── */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f5f7fb;
-  --bg-rgb: 245 247 251;
-  --surface: #ffffff;
-  --surface-rgb: 255 255 255;
-  --surface-2: #eaf0f7;
-  --surface-2-rgb: 234 240 247;
-  --surface-glass: rgba(255, 255, 255, 0.82);
+/* ── 兼容映射层（供 Tailwind 3 通道修饰符与待重构组件平滑过渡） ── */
+:root {
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-2);
+  --color-ink: var(--text);
+  --color-ink-muted: var(--muted);
+  --color-ink-faint: var(--faint);
+  --color-border: var(--line);
+  --color-border-subtle: var(--rail-soft);
 
-  --text: #0f172a;
-  --text-rgb: 15 23 42;
-  --muted: #475569;
-  --muted-rgb: 71 85 105;
-  --faint: rgba(15, 23, 42, 0.40);
+  --color-canvas-rgb: var(--bg-rgb);
+  --color-surface-rgb: var(--surface-rgb);
+  --color-surface-elevated-rgb: var(--surface-2-rgb);
+  --color-ink-rgb: var(--text-rgb);
+  --color-ink-muted-rgb: var(--muted-rgb);
+  --color-ink-faint-rgb: var(--muted-rgb);
 
-  --line: rgba(15, 23, 42, 0.10);
-  --line-strong: rgba(15, 23, 42, 0.20);
-  --rail: rgba(15, 118, 110, 0.24);
-  --rail-soft: rgba(15, 23, 42, 0.06);
+  --color-seal: var(--seal);
+  --color-seal-rgb: var(--seal-rgb);
+  --color-seal-soft: var(--seal-soft);
+  --color-seal-border: var(--seal-border);
 
-  --accent: #0f766e;
-  --accent-rgb: 15 118 110;
-  --accent-2: #0284c7;
-  --accent-2-rgb: 2 132 199;
-  --accent-soft: rgba(15, 118, 110, 0.08);
-  --indigo: var(--accent);
-  --indigo-rgb: var(--accent-rgb);
-  --indigo-soft: var(--accent-soft);
+  --color-amber: var(--indigo);
+  --color-amber-rgb: var(--indigo-rgb);
+  --color-amber-soft: var(--indigo-soft);
 
-  --seal: #c83e37;
-  --seal-rgb: 200 62 55;
-  --seal-text: #b92c25;
-  --seal-soft: rgba(200, 62, 55, 0.09);
-  --seal-border: rgba(200, 62, 55, 0.34);
+  --color-success: var(--ok);
+  --color-warning: var(--warn);
+  --color-danger: var(--danger);
 
-  --inverse-bg: #0f172a;
-  --inverse-text: #f8fafc;
-
-  --ok: #059669;
-  --warn: #b45309;
-  --danger: #dc2626;
-  --info: var(--accent-2);
-  --overlay: #090e1a;
-
-  --shadow-card: 0 10px 30px -12px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(15, 23, 42, 0.06);
-  --shadow-float: 0 24px 60px -18px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 118, 110, 0.18);
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
-
-  --color-error-bg: var(--seal-soft);
-  --color-error-text: var(--seal-text);
-  --color-multi-bg: rgba(2, 132, 199, 0.09);
-  --color-multi-text: var(--accent-2);
-  --color-multi-border: rgba(2, 132, 199, 0.34);
-
-  --tone-ping: var(--text);
-  --tone-ze: var(--muted);
-  --tone-ke: var(--muted);
-  --tone-rhyme: var(--seal-text);
-  --tone-rhyme-bg: var(--seal-soft);
   --tone-rhyme-text: var(--seal-text);
-  --tone-ping-bg: rgba(15, 23, 42, 0.06);
-  --tone-error: var(--seal-text);
-  --tone-multi: var(--accent-2);
-  --tone-unknown: var(--muted);
+  --tone-ping-bg: rgb(var(--text-rgb) / 0.06);
+
+  --shadow-paper: none;
+  --shadow-paper-hover: none;
+
+  --font-serif: var(--font-display);
+  --font-poetry: var(--font-poem);
+
+  /* 诗词工坊兼容别名 */
+  --ink: var(--text);
+  --ink-light: var(--muted);
+  --ink-muted: var(--muted);
+  --paper: var(--surface);
+  --paper-card: var(--surface);
+  --paper-warm: var(--bg);
+  --border: var(--line);
+  --border-light: var(--rail-soft);
+  --accent: var(--seal);
+  --accent-soft: var(--seal-soft);
+
+  --ping-bg: var(--tone-ping-bg);
+  --ping-text: var(--tone-ping);
+  --ze-text: var(--tone-ze);
+  --rhyme-bg: var(--tone-rhyme-bg);
+  --rhyme-border: var(--tone-rhyme);
+  --error-bg: var(--color-error-bg);
+  --error-text: var(--color-error-text);
+  --error-underline: var(--color-error-text);
+  --multi-bg: var(--color-multi-bg);
+  --multi-text: var(--color-multi-text);
+  --multi-border: var(--color-multi-border);
+
+  --success: var(--ok);
+  --warning: var(--warn);
+  --danger: var(--danger);
 }
 
 @media (prefers-reduced-motion: reduce) {

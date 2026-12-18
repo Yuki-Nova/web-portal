@@ -4,13 +4,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout title="404 · yuki's stop" description="此路无雪">
   <div class="flex flex-col items-center justify-center text-center py-20 sm:py-28">
-    <span class="seal-stamp w-14 h-14 text-2xl mb-6" aria-hidden="true">迷</span>
+    <span class="seal-stamp w-12 h-12 text-2xl mb-6" aria-hidden="true">迷</span>
 
-    <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.18em] mb-2">
+    <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.2em] mb-2">
       此路无雪
     </h1>
     <p class="tabular text-xs text-[var(--muted)] mb-10">
-      HTTP 404 · 星图坐标未录此页
+      HTTP 404 · 寻页未得
     </p>
 
     <div class="flex flex-wrap items-center justify-center gap-3">
@@ -20,20 +20,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         id="open-search-404"
         class="wenku-btn wenku-btn-secondary"
       >
-        唤起命令面板
+        打开搜索
       </button>
     </div>
   </div>
 </BaseLayout>
 
 <script>
-  if (!window.__shiro404Bound) {
-    window.__shiro404Bound = true;
-    document.addEventListener('click', (e) => {
-      const btn = e.target instanceof Element ? e.target.closest('#open-search-404') : null;
-      if (btn) {
-        window.dispatchEvent(new CustomEvent('shiro:open-search'));
-      }
+  function bind404Search() {
+    const btn = document.getElementById('open-search-404');
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('shiro:open-search'));
     });
   }
+  document.addEventListener('astro:page-load', bind404Search);
+  bind404Search();
 </script>

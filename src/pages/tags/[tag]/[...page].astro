@@ -40,17 +40,17 @@ const formatDate = (d?: string | Date) => {
 ---
 
 <BaseLayout title={`${tag} · 标签 · yuki's stop`} description={`标签「${tag}」下的全部文卷`}>
-  <div class="py-2 sm:py-4 max-w-[48rem] mx-auto">
+  <div class="py-2 sm:py-4 max-w-[46rem] mx-auto">
     <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5 mb-8">
       <div>
         <a
           href="/tags"
-          class="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors no-underline mb-2"
+          class="inline-flex items-center gap-1.5 text-xs font-serif text-[var(--muted)] hover:text-[var(--indigo)] transition-colors no-underline mb-2"
         >
           <span>← 全部标签</span>
         </a>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.12em] m-0">
-          #{tag}
+        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.14em]">
+          {tag}
         </h1>
       </div>
       <div class="text-xs text-[var(--muted)] tabular">
@@ -58,18 +58,18 @@ const formatDate = (d?: string | Date) => {
       </div>
     </header>
 
-    <div class="astro-card px-5 py-2 divide-y divide-[var(--line)]">
+    <div class="divide-y divide-[var(--rail-soft)]">
       {page.data.map((post) => {
         const slug = post.id.replace(/\.md$/, '');
         return (
           <article class="py-3 flex items-baseline justify-between gap-4 group">
             <div class="flex items-baseline gap-4 min-w-0">
-              <span class="text-xs tabular text-[var(--muted)] w-24 flex-shrink-0">
+              <span class="text-xs tabular text-[var(--muted)] w-22 flex-shrink-0">
                 {formatDate(post.data.date)}
               </span>
               <a
                 href={`/posts/${encodeURIComponent(slug)}`}
-                class="font-poem text-base text-[var(--text)] group-hover:text-[var(--accent)] transition-colors truncate no-underline"
+                class="font-poem text-base text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors truncate no-underline"
               >
                 {post.data.title}
               </a>
@@ -77,9 +77,9 @@ const formatDate = (d?: string | Date) => {
 
             <div class="flex items-center gap-3 flex-shrink-0 text-xs">
               {post.data.categories?.map((cat) => (
-                <span class="text-[var(--muted)]">{cat}</span>
+                <span class="font-serif text-[var(--muted)]">{cat}</span>
               ))}
-              <span class="text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all" aria-hidden="true">→</span>
+              <span class="text-[var(--muted)] group-hover:text-[var(--indigo)] group-hover:translate-x-0.5 transition-all" aria-hidden="true">→</span>
             </div>
           </article>
         );

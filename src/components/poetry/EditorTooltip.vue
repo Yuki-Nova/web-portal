@@ -1,32 +1,28 @@
 <template>
-  <div v-if="visible" class="editor-tooltip astro-glass" :style="tooltipStyle">
+  <div v-if="visible" class="editor-tooltip" :style="tooltipStyle">
     <template v-if="error">
       <div class="et-header">
         <span class="et-char-big">{{ error.char }}</span>
         <span v-if="error.status === 'tone-error'" class="et-badge et-badge-err">出律</span>
         <span v-else-if="error.status === 'rhyme-warn'" class="et-badge et-badge-err">韵误</span>
         <span v-else-if="error.status === 'multi-tone'" class="et-badge et-badge-multi">多音</span>
-        <span v-else-if="error.status === 'unknown'" class="et-badge et-badge-unk">未录</span>
       </div>
       <div class="et-body">
         <template v-if="error.status === 'tone-error'">
           <div>实际 <strong>{{ toneLabel(error.actual) }}</strong> · 期望 <strong>{{ toneLabel(error.expected) }}</strong></div>
         </template>
         <template v-else-if="error.status === 'rhyme-warn'">
-          <div>此字不在韵部「{{ error.rhymeGroup || '未收录' }}」中</div>
+          <div>此字不在韵部「{{ error.rhymeGroup }}」中</div>
         </template>
         <template v-else-if="error.status === 'multi-tone'">
-          <div>多音字，点击下方读音或平仄定音</div>
-        </template>
-        <template v-else-if="error.status === 'unknown'">
-          <div>平仄字库未收录此字，请参考邻字声律</div>
+          <div>多音字，请根据上下文判断</div>
         </template>
       </div>
     </template>
 
-    <template v-if="error?.status === 'multi-tone'">
-      <div class="et-divider"></div>
-      <div v-if="multiToneCandidates?.length" class="et-candidates">
+    <template v-if="multiToneCandidates?.length">
+      <div class="et-divider" v-if="error"></div>
+      <div class="et-candidates">
         <div class="et-sub-title">候选读音（点击应用）</div>
         <button
           v-for="(c, i) in multiToneCandidates"
@@ -39,14 +35,6 @@
           <span class="etc-tone">{{ c.tone }}</span>
           <span class="etc-meaning">{{ c.meaning }}</span>
           <span v-if="suggestedTone === c.tone" class="etc-suggest">推荐</span>
-        </button>
-      </div>
-      <div class="et-manual-row">
-        <button type="button" class="et-manual-btn" @click="selectCandidate({ tone: '平', reading: '平声' })">
-          定为平声
-        </button>
-        <button type="button" class="et-manual-btn" @click="selectCandidate({ tone: '仄', reading: '仄声' })">
-          定为仄声
         </button>
       </div>
     </template>
@@ -70,12 +58,10 @@ const visible = computed(() => !!props.error);
 const tooltipStyle = computed(() => {
   const offset = 14;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 9999;
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 9999;
-  const left = Math.min(Math.max(12, props.position.x + offset), Math.max(12, vw - 276));
-  const top = Math.min(Math.max(12, props.position.y - 8), Math.max(12, vh - 190));
+  const left = Math.min(props.position.x + offset, Math.max(12, vw - 272));
   return {
     left: `${left}px`,
-    top: `${top}px`,
+    top: `${props.position.y - 8}px`,
   };
 });
 
@@ -100,15 +86,15 @@ function selectCandidate(candidate) {
   position: fixed;
   z-index: 60;
   pointer-events: auto;
-  color: var(--text);
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-float);
+  border-radius: 0;
   padding: 10px 14px;
   font-size: 13px;
-  max-width: 264px;
-  line-height: 1.6;
-  font-family: var(--font-ui);
+  max-width: 260px;
+  line-height: 1.65;
+  font-family: var(--font-poem);
 }
 
 .et-header {
@@ -119,39 +105,28 @@ function selectCandidate(candidate) {
 }
 
 .et-char-big {
-  font-family: var(--font-poem);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
 }
 
 .et-badge {
   font-size: 10px;
   padding: 1px 6px;
-  border-radius: var(--r-sm);
   border: 1px solid currentColor;
+  font-family: var(--font-sans);
 }
 
 .et-badge-err {
-  color: var(--seal-text);
-  background: var(--seal-soft);
+  color: var(--seal);
 }
 
 .et-badge-multi {
-  color: var(--accent-2);
-  background: var(--color-multi-bg);
-}
-
-.et-badge-unk {
-  color: var(--muted);
+  color: var(--indigo);
 }
 
 .et-body {
   font-size: 12px;
-  color: var(--muted);
-}
-
-.et-body strong {
-  color: var(--text);
+  opacity: 0.9;
 }
 
 .et-divider {
@@ -162,8 +137,9 @@ function selectCandidate(candidate) {
 
 .et-sub-title {
   font-size: 11px;
-  color: var(--muted);
+  opacity: 0.7;
   margin-bottom: 4px;
+  font-family: var(--font-sans);
 }
 
 .et-candidate {
@@ -175,20 +151,20 @@ function selectCandidate(candidate) {
   width: 100%;
   background: transparent;
   border: 0;
-  border-radius: var(--r-sm);
-  color: var(--text);
+  color: inherit;
+  font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
 }
 
 .et-candidate:hover {
-  background: var(--accent-soft);
+  background: rgb(var(--indigo-rgb) / 0.16);
 }
 
 .etc-suggest {
   margin-left: auto;
   font-size: 10px;
-  color: var(--accent);
+  color: var(--indigo);
   flex-shrink: 0;
 }
 
@@ -199,33 +175,17 @@ function selectCandidate(candidate) {
 
 .etc-tone {
   font-size: 10px;
-  color: var(--accent-2);
+  opacity: 0.85;
 }
 
 .etc-meaning {
-  color: var(--muted);
+  opacity: 0.75;
   font-size: 11px;
 }
 
-.et-manual-row {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.et-manual-btn {
-  flex: 1;
-  padding: 4px 8px;
-  font-size: 11px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.et-manual-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+@media (max-width: 640px) {
+  .editor-tooltip {
+    max-width: min(80vw, 260px);
+  }
 }
 </style>

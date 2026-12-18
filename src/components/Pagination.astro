@@ -8,9 +8,8 @@ interface Props {
 
 const { currentPage, lastPage, prevUrl, nextUrl } = Astro.props;
 
-const baseClass =
-  'inline-flex items-center justify-center min-w-[36px] min-h-[36px] max-[720px]:min-w-[44px] max-[720px]:min-h-[44px] px-3.5 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface)] transition-colors no-underline';
-const enabledClass = `${baseClass} text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)]`;
+const baseClass = 'inline-flex items-center justify-center min-w-[36px] min-h-[36px] max-[720px]:min-w-[44px] max-[720px]:min-h-[44px] px-3 border border-[var(--line)] transition-colors no-underline';
+const enabledClass = `${baseClass} text-[var(--text)] hover:border-[var(--indigo)] hover:text-[var(--indigo)]`;
 const disabledClass = `${baseClass} text-[var(--muted)] opacity-40 cursor-not-allowed`;
 ---
 
