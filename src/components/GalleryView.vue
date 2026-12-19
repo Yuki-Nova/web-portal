@@ -53,12 +53,15 @@
       {{ toastMessage }}
     </div>
 
-    <!-- 骨架屏（仅首次载入静态快照时） -->
-    <div v-if="loading" class="gallery-grid my-4" aria-label="正在装载影廊">
-      <div v-for="n in 12" :key="n" class="space-y-2">
-        <div class="aspect-[4/3] bg-[var(--surface-2)] animate-pulse border border-[var(--line)]"></div>
-        <div class="h-3 w-2/3 bg-[var(--surface-2)] animate-pulse"></div>
-        <div class="h-2.5 w-1/3 bg-[var(--surface-2)] animate-pulse"></div>
+    <!-- 骨架屏（多列高低错落紧密占位） -->
+    <div v-if="loading" class="gallery-masonry my-4" aria-label="正在装载影廊">
+      <div v-for="col in columnCount" :key="col" class="gallery-col">
+        <div
+          v-for="row in 3"
+          :key="row"
+          class="w-full bg-[var(--surface-2)] animate-pulse"
+          :style="{ aspectRatio: ((col + row) % 3 === 0 ? '3 / 4' : (col + row) % 3 === 1 ? '4 / 3' : '1 / 1') }"
+        ></div>
       </div>
     </div>
 
@@ -73,43 +76,52 @@
       当前分类下暂无影像作品
     </div>
 
-    <!-- 画册图版网格 -->
-    <div v-else class="gallery-grid">
-      <figure
-        v-for="(img, idx) in paginatedImages"
-        :key="img.key"
-        class="m-0 group cursor-pointer"
-        @click="openLightbox(idx)"
-      >
-        <div class="aspect-[4/3] overflow-hidden border border-[var(--line)] bg-[var(--surface-2)]">
+    <!-- 原比例紧密拼贴画墙（2px 纸缝防浅底图粘连，零裁切） -->
+    <div v-else class="gallery-masonry">
+      <div v-for="(colItems, colIdx) in masonryColumns" :key="colIdx" class="gallery-col">
+        <figure
+          v-for="item in colItems"
+          :key="item.img.key"
+          tabindex="0"
+          role="button"
+          :aria-label="`查看 ${item.img.name}`"
+          class="relative m-0 group cursor-pointer overflow-hidden bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--indigo)]"
+          @click="openLightbox(item.pageIdx)"
+          @keydown.enter.prevent="openLightbox(item.pageIdx)"
+          @keydown.space.prevent="openLightbox(item.pageIdx)"
+        >
           <img
-            v-if="!img.loadFailed"
-            :src="img.thumb || img.url"
-            :alt="img.name"
+            v-if="!item.img.loadFailed"
+            :src="item.img.thumb || item.img.url"
+            :alt="item.img.name"
             loading="lazy"
-            class="w-full h-full object-cover opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02]"
+            class="block w-full h-auto opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.015]"
             @load="$event.target.classList.remove('opacity-0')"
-            @error="onThumbError(img)"
+            @error="onThumbError(item.img)"
           />
           <!-- 缩略图与原图都加载失败：说明发生了什么，而不是留一个透明空框 -->
           <div
             v-else
-            class="w-full h-full grid place-items-center px-3 text-center text-xs font-serif text-[var(--muted)]"
+            class="aspect-[4/3] w-full grid place-items-center px-3 text-center text-xs font-serif text-[var(--muted)]"
             role="img"
-            :aria-label="img.name"
+            :aria-label="item.img.name"
           >
             图片无法加载
           </div>
-        </div>
-        <figcaption class="mt-2 space-y-0.5">
-          <div class="text-xs font-serif text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors truncate">
-            {{ img.name }}
-          </div>
-          <div class="text-[11px] tabular text-[var(--muted)] group-hover:text-[var(--indigo)] transition-colors truncate">
-            No.{{ String((currentPage - 1) * pageSize + idx + 1).padStart(3, '0') }} · {{ img.category || '未分类' }}
-          </div>
-        </figcaption>
-      </figure>
+
+          <!-- 悬停/聚焦浮现底部暗渐变图注 -->
+          <figcaption
+            class="pointer-events-none absolute inset-x-0 bottom-0 px-2.5 pt-8 pb-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+          >
+            <div class="text-xs font-serif truncate leading-snug">
+              {{ item.img.name }}
+            </div>
+            <div class="text-[10px] tabular text-white/75 truncate mt-0.5">
+              No.{{ String(item.displayNo).padStart(3, '0') }} · {{ item.img.category || '未分类' }}
+            </div>
+          </figcaption>
+        </figure>
+      </div>
     </div>
 
     <!-- 分页 -->
@@ -156,6 +168,16 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <button
+            type="button"
+            @click="adminMode = !adminMode"
+            :aria-pressed="adminMode"
+            class="px-2 sm:px-2.5 min-h-[36px] border text-xs font-serif transition-colors"
+            :class="adminMode ? 'border-white text-white bg-white/15' : 'border-white/25 hover:border-white/60 text-white/80 hover:text-white'"
+            title="切换管理控件"
+          >
+            管理
+          </button>
           <button
             type="button"
             @click="copyMarkdown(currentImage)"
@@ -213,7 +235,7 @@
       </div>
 
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/75 text-xs font-serif border-t border-white/15 pt-3">
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div v-if="adminMode" class="flex items-center gap-2 w-full sm:w-auto">
           <label for="gallery-cat-input" class="text-white/55 text-xs flex-shrink-0">分类：</label>
           <input
             id="gallery-cat-input"
@@ -231,9 +253,13 @@
             {{ savingCategory ? '保存中…' : '保存分类' }}
           </button>
         </div>
+        <div v-else class="flex items-center gap-2 text-white/65 text-xs font-serif w-full sm:w-auto">
+          <span>{{ currentImage.category || '未分类' }}</span>
+        </div>
 
         <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
           <button
+            v-if="adminMode"
             type="button"
             @click="confirmDelete"
             :disabled="deleting"
@@ -309,9 +335,19 @@ const loading = ref(true);
 const loadError = ref(null);
 const activeCategory = ref('全部');
 const currentPage = ref(1);
-const pageSize = 24;
+const pageSize = 36;
+const columnCount = ref(4);
+
+function updateColumnCount() {
+  const w = window.innerWidth;
+  if (w < 640) columnCount.value = 2;
+  else if (w < 1024) columnCount.value = 3;
+  else if (w < 1280) columnCount.value = 4;
+  else columnCount.value = 5;
+}
 
 const lightboxOpen = ref(false);
+const adminMode = ref(false);
 const activeIndex = ref(0);
 const loadedLargeSrc = ref('');
 const copied = ref(false);
@@ -442,6 +478,20 @@ const paginatedImages = computed(() => {
   return filteredImages.value.slice(start, start + pageSize);
 });
 
+const masonryColumns = computed(() => {
+  const count = columnCount.value;
+  const cols = Array.from({ length: count }, () => []);
+  const startNo = (currentPage.value - 1) * pageSize;
+  paginatedImages.value.forEach((img, idx) => {
+    cols[idx % count].push({
+      img,
+      pageIdx: idx,
+      displayNo: startNo + idx + 1,
+    });
+  });
+  return cols;
+});
+
 const goPage = (p) => {
   if (p < 1 || p > totalPages.value) return;
   currentPage.value = p;
@@ -505,6 +555,7 @@ const openLightbox = (pageIdx) => {
 
 const closeLightbox = () => {
   lightboxOpen.value = false;
+  adminMode.value = false;
   if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
     lastFocusedEl.focus();
     lastFocusedEl = null;
@@ -721,28 +772,33 @@ const handleKeyDown = (e) => {
 };
 
 onMounted(async () => {
+  updateColumnCount();
+  window.addEventListener('resize', updateColumnCount, { passive: true });
   window.addEventListener('keydown', handleKeyDown);
   await loadGallerySnapshot();
   fetchLiveImages({ silent: true });
 });
 
 onUnmounted(() => {
+  window.removeEventListener('resize', updateColumnCount);
   window.removeEventListener('keydown', handleKeyDown);
   window.clearTimeout(toastTimer);
 });
 </script>
 
 <style scoped>
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px 14px;
+.gallery-masonry {
+  --gallery-gap: 2px;
+  display: flex;
+  gap: var(--gallery-gap);
+  align-items: flex-start;
 }
 
-@media (max-width: 520px) {
-  .gallery-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 10px;
-  }
+.gallery-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gallery-gap);
 }
 </style>

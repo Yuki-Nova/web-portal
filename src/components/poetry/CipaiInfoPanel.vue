@@ -80,12 +80,24 @@ const hasContent = computed(() => !!(props.pattern?.notes) || examples.value.len
   background: transparent;
   border: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .ci-body-scroll {
-  max-height: clamp(350px, 56vh, 540px);
+  max-height: 360px;
   overflow-y: auto;
   padding-top: 4px;
+}
+
+@media (min-width: 1024px) {
+  .ci-body-scroll {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
 }
 
 .ci-header {

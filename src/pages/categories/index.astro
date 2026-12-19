@@ -1,56 +1,37 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchiveCatalog from '../../components/ArchiveCatalog.vue';
 import { getCollection } from 'astro:content';
-import { toChineseNumeral } from '../../utils/zh-numeral.js';
 
 const allPosts = await getCollection('blog');
-
-const categoryMap: Record<string, number> = {};
-allPosts.forEach((post) => {
-  const cats = post.data.categories && post.data.categories.length > 0
-    ? post.data.categories
-    : ['未分类'];
-  cats.forEach((c) => {
-    categoryMap[c] = (categoryMap[c] || 0) + 1;
-  });
+const sorted = [...allPosts].sort((a, b) => {
+  const da = a.data.date ? new Date(a.data.date).getTime() : 0;
+  const db = b.data.date ? new Date(b.data.date).getTime() : 0;
+  return db - da;
 });
 
-const sortedCategories = Object.keys(categoryMap).sort(
-  (a, b) => categoryMap[b] - categoryMap[a]
-);
+const catalogPosts = sorted.map((post) => {
+  const dateObj = post.data.date ? new Date(post.data.date) : null;
+  const year = dateObj ? dateObj.getFullYear().toString() : '早期';
+  const md = dateObj
+    ? `${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')}`
+    : '—';
+  const categories = post.data.categories ?? [];
+  const tags = post.data.tags ?? [];
+  return {
+    slug: post.id.replace(/\.md$/, ''),
+    title: post.data.title,
+    year,
+    md,
+    categories,
+    tags,
+    genre: tags[0] || categories[0] || '',
+  };
+});
 ---
 
-<BaseLayout title="分类 · yuki's stop" description="按体裁分类">
-  <div class="py-2 sm:py-4 max-w-[46rem] mx-auto">
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line-strong)] pb-5 mb-8">
-      <div>
-        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1.5">
-          部居索引
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.14em]">
-          分类
-        </h1>
-      </div>
-      <div class="text-xs text-[var(--muted)] tabular">
-        {sortedCategories.length} 部 · {allPosts.length} 篇
-      </div>
-    </header>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
-      {sortedCategories.map((cat, idx) => (
-        <a
-          href={`/categories/${encodeURIComponent(cat)}/`}
-          class="wenku-entry group flex items-baseline justify-between gap-3"
-        >
-          <span class="wenku-entry__title font-serif text-base flex items-baseline gap-2.5 min-w-0">
-            <span class="text-xs text-[var(--indigo)] flex-shrink-0">{toChineseNumeral(idx + 1)}、</span>
-            <span class="truncate group-hover:underline underline-offset-4 decoration-[var(--indigo)]">{cat}</span>
-          </span>
-          <span class="text-xs tabular text-[var(--muted)] flex-shrink-0">
-            {categoryMap[cat]} 篇
-          </span>
-        </a>
-      ))}
-    </div>
+<BaseLayout title="分类 · yuki's stop" description="文集总目：按部居分类浏览全部诗作与随笔" width="home">
+  <div class="py-2 sm:py-4">
+    <ArchiveCatalog client:load posts={catalogPosts} />
   </div>
 </BaseLayout>

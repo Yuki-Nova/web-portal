@@ -25,17 +25,7 @@ if (unmatchedTitles.length > 0) {
 ---
 
 <BaseLayout title="诗词 · yuki's stop" description="全部诗作" width="home">
-  <div class="max-w-[54rem] mx-auto py-2 sm:py-4">
-    <header class="flex items-baseline justify-between border-b border-[var(--line-strong)] pb-4 mb-6">
-      <div>
-        <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1">诗集展读</div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-[var(--text)] tracking-[0.16em]">
-          诗词墙
-        </h1>
-      </div>
-      <span class="text-xs tabular text-[var(--muted)]">共 {wallPoems.length} 首</span>
-    </header>
-
+  <div class="max-w-[62rem] mx-auto py-2 sm:py-4">
     <PoetryWall client:load poems={wallPoems} />
   </div>
 </BaseLayout>

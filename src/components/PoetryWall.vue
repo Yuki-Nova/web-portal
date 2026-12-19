@@ -1,47 +1,71 @@
 <template>
-  <div class="poetry-wall-wrapper">
-    <!-- 顶部无框索引筛选栏 -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-3 border-b border-[var(--line)]">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-serif">
-        <button
-          v-for="cat in categories"
-          :key="cat"
-          type="button"
-          @click="selectCategory(cat)"
-          class="py-2 sm:py-1 border-b-[1.5px] transition-colors cursor-pointer"
-          :class="
-            selectedCategory === cat
-              ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
-              : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
-          "
-        >
-          {{ cat }}
-        </button>
+  <div class="poetry-wall-wrapper grid grid-cols-1 lg:grid-cols-[200px_1fr] gap-6 lg:gap-10 items-start">
+    <!-- 左侧吸顶目录栏（桌面端竖排；移动端收拢于顶部） -->
+    <aside class="lg:sticky lg:top-20 space-y-4 lg:space-y-5">
+      <header class="flex lg:block items-baseline justify-between gap-3 pb-3 border-b border-[var(--line-strong)]">
+        <div>
+          <div class="text-xs font-serif text-[var(--indigo)] tracking-widest mb-1">诗集展读</div>
+          <h1 class="text-2xl font-serif font-semibold text-[var(--text)] tracking-[0.16em] m-0">
+            诗词墙
+          </h1>
+        </div>
+        <div class="text-xs tabular text-[var(--muted)] lg:mt-2">
+          {{ filteredPoems.length ? currentIndex + 1 : 0 }} / {{ filteredPoems.length }}
+          <span v-if="filteredPoems.length !== poems.length" class="ml-1 opacity-70">（共 {{ poems.length }}）</span>
+        </div>
+      </header>
 
-        <span class="text-[var(--line-strong)]" aria-hidden="true">/</span>
+      <!-- 体裁筛选 -->
+      <section aria-label="按体裁筛选" class="space-y-1.5">
+        <div class="text-[11px] font-serif text-[var(--muted)] tracking-widest hidden lg:block">体裁</div>
+        <ul class="list-none m-0 p-0 flex flex-wrap lg:flex-col gap-1 lg:gap-0.5 text-[13px] font-serif">
+          <li v-for="cat in categories" :key="cat">
+            <button
+              type="button"
+              @click="selectCategory(cat)"
+              class="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 lg:py-1.5 border-l-2 transition-colors cursor-pointer text-left"
+              :class="
+                selectedCategory === cat
+                  ? 'border-[var(--indigo)] bg-[var(--indigo-soft)] text-[var(--text)] font-semibold'
+                  : 'border-transparent text-[var(--muted)] hover:text-[var(--indigo)] hover:bg-[var(--indigo-soft)]/50'
+              "
+            >
+              <span>{{ cat }}</span>
+              <span class="text-[11px] tabular opacity-75">{{ getCategoryCount(cat) }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
 
-        <button
-          v-for="tag in popularTags"
-          :key="tag"
-          type="button"
-          @click="selectTag(tag)"
-          class="py-2 sm:py-1 border-b-[1.5px] transition-colors cursor-pointer"
-          :class="
-            selectedTag === tag
-              ? 'text-[var(--text)] border-[var(--indigo)] font-semibold'
-              : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
-          "
-        >
-          {{ tag }}
-        </button>
-      </div>
+      <!-- 格律筛选（显示当前体裁下的实时篇数） -->
+      <section aria-label="按格律筛选" class="space-y-1.5 pt-3 border-t border-[var(--line)]">
+        <div class="text-[11px] font-serif text-[var(--muted)] tracking-widest hidden lg:block">格律</div>
+        <div class="flex flex-wrap gap-x-3 gap-y-1.5 text-[13px] font-serif">
+          <button
+            v-for="tag in popularTags"
+            :key="tag"
+            type="button"
+            @click="selectTag(tag)"
+            class="inline-flex items-baseline gap-1 py-0.5 border-b-[1.5px] transition-colors cursor-pointer"
+            :class="
+              selectedTag === tag
+                ? 'text-[var(--indigo)] border-[var(--indigo)] font-semibold'
+                : 'text-[var(--muted)] border-transparent hover:text-[var(--indigo)]'
+            "
+          >
+            <span>{{ tag }}</span>
+            <span class="text-[10px] tabular opacity-70">{{ getTagCount(tag) }}</span>
+          </button>
+        </div>
+      </section>
 
-      <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto text-xs">
+      <!-- 视图与随机 -->
+      <section class="pt-3 border-t border-[var(--line)] space-y-2">
         <div class="flex items-center gap-2">
           <button
             type="button"
             @click="verticalMode = !verticalMode"
-            class="wenku-btn wenku-btn-ghost px-2 py-1 min-h-[36px] sm:min-h-[32px] text-xs"
+            class="wenku-btn wenku-btn-ghost flex-1 px-2 py-1 min-h-[34px] text-xs border border-[var(--line)]"
             :title="verticalMode ? '切换为横排界行' : '切换为竖排诗笺'"
           >
             {{ verticalMode ? '竖排' : '横排' }}
@@ -49,32 +73,33 @@
           <button
             type="button"
             @click="randomPoem"
-            class="wenku-btn wenku-btn-secondary px-3 py-1 min-h-[36px] sm:min-h-[32px] text-xs"
+            class="wenku-btn wenku-btn-secondary flex-1 px-2 py-1 min-h-[34px] text-xs"
           >
             随机一首
           </button>
         </div>
-        <span class="tabular text-[var(--muted)]">
-          {{ filteredPoems.length ? currentIndex + 1 : 0 }} / {{ filteredPoems.length }}
-        </span>
+        <p class="hidden lg:block text-[11px] tabular text-[var(--muted)] m-0">
+          ← → 键盘翻阅
+        </p>
+      </section>
+    </aside>
+
+    <!-- 右侧主展台 -->
+    <div class="min-w-0">
+      <!-- 空态 -->
+      <div v-if="!currentPoem" class="py-16 text-center text-sm font-serif text-[var(--muted)] border-t border-b border-[var(--line)]">
+        当前筛选下暂无篇目，可重置体裁或格律再试。
       </div>
-    </div>
 
-    <!-- 空态 -->
-    <div v-if="!currentPoem" class="py-16 text-center text-sm font-serif text-[var(--muted)] border-t border-b border-[var(--line)]">
-      当前筛选下暂无篇目，可重置体裁或标签再试。
-    </div>
-
-    <!-- 单首主展台 -->
-    <div
-      v-else
-      class="relative max-w-[44rem] mx-auto select-text"
-      @touchstart.passive="onTouchStart"
-      @touchend.passive="onTouchEnd"
-    >
+      <!-- 单首主展台 -->
+      <div
+        v-else
+        class="relative select-text"
+        @touchstart.passive="onTouchStart"
+        @touchend.passive="onTouchEnd"
+      >
       <article
-        class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-4 py-6 sm:px-10 sm:py-10 min-h-[300px] sm:min-h-[420px] flex flex-col justify-between"
-        data-tilt
+        class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] paper-folio px-4 py-6 sm:px-10 sm:py-10 min-h-[300px] sm:min-h-[420px] flex flex-col justify-between"
       >
         <Transition name="poem-turn" mode="out-in">
           <div :key="currentPoem.title" class="flex-1 flex flex-col justify-between">
@@ -233,6 +258,7 @@
         </button>
       </div>
     </div>
+    </div>
 
     <!-- 灯箱（纯黑底，就地 fixed，禁 Teleport） -->
     <div
@@ -363,6 +389,20 @@ const selectTag = (tag) => {
   selectedTag.value = tag;
   currentIndex.value = 0;
   closeLightbox();
+};
+
+const getCategoryCount = (cat) => {
+  if (cat === '全部') return props.poems.length;
+  return props.poems.filter((p) => p.categories && p.categories.includes(cat)).length;
+};
+
+const getTagCount = (tag) => {
+  const base =
+    selectedCategory.value === '全部'
+      ? props.poems
+      : props.poems.filter((p) => p.categories && p.categories.includes(selectedCategory.value));
+  if (tag === '全部') return base.length;
+  return base.filter((p) => p.tags && p.tags.includes(tag)).length;
 };
 
 const filteredPoems = computed(() => {

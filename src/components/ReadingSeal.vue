@@ -1,4 +1,16 @@
 <template>
+  <!-- 顶部极细阅读进度丝线（复用下方滚动测量，无额外监听） -->
+  <div
+    class="reading-progress-rail"
+    :class="{ 'is-active': progress > 0.005 }"
+    aria-hidden="true"
+  >
+    <div
+      class="reading-progress-fill"
+      :style="{ '--seal-progress': progress }"
+    ></div>
+  </div>
+
   <button
     type="button"
     class="reading-seal"
@@ -70,6 +82,30 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.reading-progress-rail {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.reading-progress-rail.is-active {
+  opacity: 1;
+}
+
+.reading-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--indigo), var(--seal));
+  transform: scaleX(var(--seal-progress, 0));
+  transform-origin: left center;
+}
+
 .reading-seal {
   position: fixed;
   right: 1.25rem;
@@ -140,6 +176,9 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .reading-progress-rail {
+    transition: none;
+  }
   .reading-seal,
   .reading-seal.is-visible {
     transform: none;

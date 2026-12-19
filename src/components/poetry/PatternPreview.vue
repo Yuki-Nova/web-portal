@@ -261,6 +261,13 @@ function onRowClick(si) {
   font-weight: 600;
 }
 
+.pp-embedded {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .pp-body {
   padding: 8px 0 6px;
   display: flex;
@@ -272,7 +279,15 @@ function onRowClick(si) {
 }
 
 .pp-body-tall {
-  max-height: clamp(320px, 52vh, 500px);
+  max-height: 360px;
+}
+
+@media (min-width: 1024px) {
+  .pp-body-tall {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
 }
 
 .pp-row {
@@ -394,7 +409,8 @@ function onRowClick(si) {
 }
 
 .pp-legend {
-  margin-top: 8px;
+  flex-shrink: 0;
+  margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--rail-soft);
   display: flex;

@@ -25,6 +25,44 @@
     font-family: var(--font-ui);
     font-size: var(--text-base);
     line-height: var(--leading-ui);
+    position: relative;
+  }
+
+  /* 案头环境光与边缘柔收（不加 z-index 给 main/footer，见 AGENTS.md 坑点 3） */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(ellipse 80% 55% at 15% 0%, rgba(255, 253, 246, 0.7), transparent 65%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, transparent 62%, rgba(39, 73, 109, 0.045) 100%);
+  }
+
+  :root[data-theme="dark"] body::before {
+    background-image:
+      radial-gradient(ellipse 70% 50% at 50% -10%, rgba(143, 176, 208, 0.075), transparent 65%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.34) 100%);
+  }
+
+  /* 统一宣纸纤维肌理（零外链内联 SVG turbulence；z-index 15 低于导航 20 与所有浮层） */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 220px 220px;
+    opacity: 0.036;
+    mix-blend-mode: multiply;
+  }
+
+  :root[data-theme="dark"] body::after {
+    opacity: 0.045;
+    mix-blend-mode: soft-light;
   }
 
   ::selection {
@@ -69,16 +107,74 @@
   border-radius: 0;
 }
 
-/* 兼容期基础面板（零圆角、无阴影、1px 细线） */
+/* 纸面基础面板（零圆角、1px 细线 + 极克制的纸缘内光与微托影） */
 .paper-card {
   background-color: var(--surface);
   border: 1px solid var(--line);
   border-radius: 0;
-  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+  box-shadow: var(--paper-edge);
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease), transform var(--t-base) var(--ease);
 }
 
 .paper-card:hover {
   border-color: var(--line-strong);
+  box-shadow: var(--paper-edge-hover);
+}
+
+/* 首页门户名片卡（悬停左侧轻抽 2px 朱砂竖线 + 1px 微浮） */
+.paper-portal-card {
+  position: relative;
+}
+
+.paper-portal-card::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background-color: var(--seal);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform var(--t-base) var(--ease);
+}
+
+.paper-portal-card:hover,
+.paper-portal-card:focus-visible {
+  transform: translateY(-1px);
+  background-color: rgb(var(--surface-rgb) / 0.98);
+}
+
+.paper-portal-card:hover::before,
+.paper-portal-card:focus-visible::before {
+  transform: scaleY(1);
+}
+
+/* 典籍页纸（文章正文 & 诗词墙展台：上下雕版双栏细线 + 柔和纸厚） */
+.paper-folio {
+  box-shadow:
+    inset 0 3px 0 0 var(--surface),
+    inset 0 4px 0 0 var(--rail-soft),
+    inset 0 -3px 0 0 var(--surface),
+    inset 0 -4px 0 0 var(--rail-soft),
+    var(--folio-shadow);
+}
+
+/* 错峰渐显入场（支持 --reveal-delay） */
+.paper-reveal {
+  animation: paper-reveal-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes paper-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 按钮体系（朱不做填充） */
@@ -222,90 +318,14 @@
   to { transform: scaleX(1); }
 }
 
-/* ── 诗笺微倾（[data-tilt]，仅用于诗笺卡，去高光、≤1.5deg） ── */
-[data-tilt] {
-  position: relative;
-  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.45s var(--ease), border-color var(--t-fast) var(--ease);
-}
-
-[data-tilt].is-tilting {
-  transition: transform 0.08s linear, border-color var(--t-fast) var(--ease);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  [data-tilt] {
-    transform: none;
-    transition: none;
-  }
-  .wenku-rule-draw {
+  .wenku-rule-draw,
+  .paper-reveal {
     animation: none;
   }
-}
-
-/* ── 狼毫细丝光标画布 ── */
-#shiro-ink-cursor {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 160;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #shiro-ink-cursor {
-    display: none;
-  }
-}
-
-/* ── 方印落纸点击涟漪（零圆角直角印框 + 篆字按压） ── */
-.shiro-ripple {
-  position: fixed;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  z-index: 45;
-}
-
-.shiro-ripple__ring {
-  position: absolute;
-  left: -9px;
-  top: -9px;
-  width: 18px;
-  height: 18px;
-  border-radius: 0;
-  border: 1px solid rgb(var(--seal-rgb) / 0.36);
-  animation: shiro-square-stamp 420ms var(--ease) forwards;
-}
-
-.shiro-ripple__seal {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  padding: 2px 3px;
-  border: 1px solid rgb(var(--seal-rgb) / 0.34);
-  border-radius: 0;
-  font-family: var(--font-poem);
-  font-size: 10px;
-  line-height: 1;
-  color: rgb(var(--seal-rgb) / 0.65);
-  opacity: 0;
-  animation: shiro-ripple-seal 420ms ease-out forwards;
-}
-
-@keyframes shiro-square-stamp {
-  0% { transform: scale(0.78); opacity: 0.9; }
-  100% { transform: scale(1.75); opacity: 0; }
-}
-
-@keyframes shiro-ripple-seal {
-  0% { opacity: 0; transform: scale(1.18); }
-  30% { opacity: 0.95; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.96); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shiro-ripple {
-    display: none;
+  .paper-portal-card:hover,
+  .paper-portal-card:focus-visible {
+    transform: none;
   }
 }
 
@@ -458,12 +478,4 @@
     display: block;
     overflow-x: auto;
   }
-}
-
-/* ── 站内音乐播放器 iframe 兜底 ── */
-#yuki-player-frame {
-  position: fixed;
-  z-index: 40;
-  border: 0;
-  background: #fff;
 }

@@ -9,7 +9,6 @@
     "preview": "astro preview",
     "new": "node scripts/new-post.mjs",
     "sync": "node scripts/sync-poetry-wall.mjs",
-    "sync:playlist": "node scripts/sync-playlist.mjs",
     "test": "vitest run",
     "pub": "pwsh -NoProfile -File scripts/publish.ps1",
     "publish": "pwsh -NoProfile -File scripts/publish.ps1"

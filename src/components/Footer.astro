@@ -4,7 +4,7 @@ import SnowToggle from './SnowToggle.vue';
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="site-footer relative mt-auto border-t border-[var(--line)] bg-[var(--bg)] pt-8 pb-20 sm:py-8">
+<footer class="site-footer relative mt-auto border-t border-[var(--line)] bg-[var(--bg)] pt-8 pb-16 sm:py-8">
   <div class="max-w-[74rem] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
     <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 font-serif">
       <span>© {currentYear} yuki</span>
@@ -51,7 +51,7 @@ const currentYear = new Date().getFullYear();
 <style>
   @media (max-width: 639px) {
     .site-footer {
-      padding-bottom: max(5rem, calc(4.5rem + env(safe-area-inset-bottom, 0px)));
+      padding-bottom: max(4.5rem, calc(4rem + env(safe-area-inset-bottom, 0px)));
     }
   }
 </style>

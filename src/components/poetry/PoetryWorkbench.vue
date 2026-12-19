@@ -66,20 +66,23 @@
       </button>
     </div>
 
-    <!-- 主工作区：左稿纸与眉批 + 右典籍参校（词谱 / 文献页签） -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div :class="panelOpen ? 'lg:col-span-7' : 'lg:col-span-12'" class="space-y-3 min-w-0">
-        <!-- 朱笔眉批：置于编辑器上方，点击跳转到对应字并触发词谱联动闪烁 -->
-        <ErrorPanel
-          :errors="errors"
-          :show-empty="inputText.trim().length > 0"
-          @jump="onJumpToError"
-        />
+    <!-- 朱笔眉批：置于双栏上方，避免左右两栏顶边错位 -->
+    <div v-if="errors.length || inputText.trim().length > 0" class="mb-3">
+      <ErrorPanel
+        :errors="errors"
+        :show-empty="inputText.trim().length > 0"
+        @jump="onJumpToError"
+      />
+    </div>
 
+    <!-- 主工作区：等高对开书案（左稿纸 + 右词谱/文献） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:items-stretch">
+      <div :class="panelOpen ? 'lg:col-span-7' : 'lg:col-span-12'" class="flex flex-col min-w-0">
         <!-- 填词稿纸 IDE -->
         <PoetryIDE
           ref="ideRef"
           v-model="inputText"
+          class="flex-1 lg:h-[clamp(440px,58vh,620px)]"
           :pattern="activePattern"
           :match-results="matchResults"
           :stats="stats"
@@ -93,52 +96,12 @@
           @cursor-move="onCursorMove"
           @candidate-select="onCandidateSelect"
         />
-
-        <!-- 底部操作与韵段提示 -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              @click="copyDraft"
-              :disabled="!inputText.trim()"
-              class="wenku-btn wenku-btn-secondary min-h-[32px] px-3 py-1 text-xs disabled:opacity-40"
-            >
-              {{ copied ? '已复制' : '复制全文' }}
-            </button>
-            <button
-              type="button"
-              @click="exportOpen = true"
-              :disabled="!inputText.trim()"
-              class="wenku-btn wenku-btn-primary min-h-[32px] px-3 py-1 text-xs disabled:opacity-40"
-            >
-              导出诗笺
-            </button>
-            <button
-              v-if="inputText.trim()"
-              type="button"
-              @click="clearDraft"
-              class="wenku-btn wenku-btn-ghost min-h-[32px] px-2.5 py-1 text-xs"
-            >
-              清空
-            </button>
-          </div>
-
-          <span class="text-[11px] tabular text-[var(--muted)]">
-            {{ inputText.trim() ? '草稿已本地保存' : '输入法选词完成后自动校验' }}
-          </span>
-        </div>
-
-        <!-- 韵段与同韵字提示 -->
-        <RhymeHint
-          :rhyme-result="rhymeResult"
-          :rhyme-book="effectiveRhymeBook"
-        />
       </div>
 
-      <!-- 右侧栏：统一「钦定词谱 / 词牌文献」双页签卡片 -->
-      <aside v-show="panelOpen" class="lg:col-span-5 lg:sticky lg:top-20">
-        <div class="bg-[var(--surface)] border-t border-b border-[var(--line-strong)] px-3.5 py-3">
-          <div class="flex items-baseline justify-between gap-3 pb-2 mb-2 border-b border-[var(--rail-soft)]">
+      <!-- 右侧栏：与左侧严格等高的「钦定词谱 / 词牌文献」双页签卡片 -->
+      <aside v-show="panelOpen" class="lg:col-span-5 flex flex-col min-w-0">
+        <div class="flex flex-col flex-1 lg:h-[clamp(440px,58vh,620px)] bg-[var(--surface)] border border-[var(--line)] border-t-[var(--line-strong)] border-b-[var(--line-strong)] shadow-[var(--paper-edge)] px-3.5 py-3 overflow-hidden">
+          <div class="flex-shrink-0 flex items-baseline justify-between gap-3 pb-2 mb-2 border-b border-[var(--rail-soft)]">
             <div class="flex items-baseline gap-5" role="tablist" aria-label="词牌参考视图">
               <button
                 type="button"
@@ -187,27 +150,29 @@
             </button>
           </div>
 
-          <PatternPreview
-            v-show="rightTab === 'pattern'"
-            embedded
-            :pattern="activePattern"
-            :formats="currentPattern?.formats || []"
-            :format-index="formatIndex"
-            :pulse-pos="pulsePos"
-            :active-line="activeLine"
-            @change-format="formatIndex = $event"
-            @jump="onPreviewJump"
-          />
+          <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <PatternPreview
+              v-show="rightTab === 'pattern'"
+              embedded
+              :pattern="activePattern"
+              :formats="currentPattern?.formats || []"
+              :format-index="formatIndex"
+              :pulse-pos="pulsePos"
+              :active-line="activeLine"
+              @change-format="formatIndex = $event"
+              @jump="onPreviewJump"
+            />
 
-          <CipaiInfoPanel
-            v-show="rightTab === 'info'"
-            embedded
-            :pattern="activePattern"
-          />
+            <CipaiInfoPanel
+              v-show="rightTab === 'info'"
+              embedded
+              :pattern="activePattern"
+            />
+          </div>
 
           <div
             v-if="rightTab === 'pattern' && hasCipaiInfo"
-            class="mt-2 pt-2 border-t border-[var(--rail-soft)] flex items-center justify-between text-[11px] font-serif"
+            class="flex-shrink-0 mt-2 pt-2 border-t border-[var(--rail-soft)] flex items-center justify-between text-[11px] font-serif"
           >
             <span class="text-[var(--muted)] truncate">
               {{ activePattern?.examples?.[0]?.author ? `例词：${activePattern.examples[0].author}` : '含词牌按语' }}
@@ -222,6 +187,47 @@
           </div>
         </div>
       </aside>
+    </div>
+
+    <!-- 通栏底条：操作按钮 + 韵段提示 -->
+    <div class="mt-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            @click="copyDraft"
+            :disabled="!inputText.trim()"
+            class="wenku-btn wenku-btn-secondary min-h-[32px] px-3 py-1 text-xs disabled:opacity-40"
+          >
+            {{ copied ? '已复制' : '复制全文' }}
+          </button>
+          <button
+            type="button"
+            @click="exportOpen = true"
+            :disabled="!inputText.trim()"
+            class="wenku-btn wenku-btn-primary min-h-[32px] px-3 py-1 text-xs disabled:opacity-40"
+          >
+            导出诗笺
+          </button>
+          <button
+            v-if="inputText.trim()"
+            type="button"
+            @click="clearDraft"
+            class="wenku-btn wenku-btn-ghost min-h-[32px] px-2.5 py-1 text-xs"
+          >
+            清空
+          </button>
+        </div>
+
+        <span class="text-[11px] tabular text-[var(--muted)]">
+          {{ inputText.trim() ? '草稿已本地保存' : '输入法选词完成后自动校验' }}
+        </span>
+      </div>
+
+      <RhymeHint
+        :rhyme-result="rhymeResult"
+        :rhyme-book="effectiveRhymeBook"
+      />
     </div>
 
     <!-- 专注写作模式下保留可展开的底部词谱条 -->

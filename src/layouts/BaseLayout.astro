@@ -3,7 +3,6 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.vue';
 import YukiSnow from '../components/YukiSnow.vue';
-import YukiPlayer from '../components/YukiPlayer.vue';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 
@@ -111,13 +110,5 @@ const maxWClass =
 
     {/* 搜索弹窗挂在 body 末尾，禁止使用 <Teleport> */}
     <SearchModal client:idle />
-
-    {/* 站内音乐播放器：iframe 由脚本挂到 <html> 下以保持换页不断播 */}
-    <YukiPlayer client:idle transition:persist="yuki-player" />
-
-    <!-- 文库化装饰动效（方印落纸涟漪 / 诗笺微倾 / 狼毫游丝光标） -->
-    <script src="../scripts/stamp-ripple.js"></script>
-    <script src="../scripts/paper-tilt.js"></script>
-    <script src="../scripts/ink-cursor.js"></script>
   </body>
 </html>

@@ -12,11 +12,21 @@ const navItems = [
   { label: '首页', href: '/' },
   { label: '诗词', href: '/poems' },
   { label: '填词', href: '/poetry' },
-  { label: '相册', href: '/images' },
-  { label: '分类', href: '/categories' },
-  { label: '标签', href: '/tags' },
+  { label: '影廊', href: '/images' },
   { label: '归档', href: '/archives' },
 ];
+
+const isNavActive = (href: string) => {
+  if (href === '/') return currentPath === '/';
+  if (href === '/archives') {
+    return (
+      currentPath.startsWith('/archives') ||
+      currentPath.startsWith('/categories') ||
+      currentPath.startsWith('/tags')
+    );
+  }
+  return currentPath.startsWith(href);
+};
 ---
 
 <header class="sticky top-0 z-20 w-full bg-[var(--bg)] border-b border-[var(--line)]">
@@ -35,7 +45,7 @@ const navItems = [
     <!-- 桌面导航（> 720px） -->
     <nav aria-label="主导航" class="hidden min-[721px]:flex items-center gap-6 text-[14px] font-serif">
       {navItems.map((item) => {
-        const isActive = item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
+        const isActive = isNavActive(item.href);
         return (
           <a
             href={item.href}
@@ -83,7 +93,7 @@ const navItems = [
   >
     <ul class="list-none m-0 p-0 grid grid-cols-2 gap-1 font-serif text-sm">
       {navItems.map((item) => {
-        const isActive = item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
+        const isActive = isNavActive(item.href);
         return (
           <li>
             <a

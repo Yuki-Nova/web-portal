@@ -19,7 +19,7 @@ const galleryCount = Array.isArray(galleryData) ? galleryData.length : 0;
 // 6 张门户入口卡（禁止加入 bookswich 入口）
 const entries = [
   { label: '诗词', desc: `${poemCount} 首诗作`, href: '/poems' },
-  { label: '随笔', desc: `${essayCount} 篇随笔`, href: `/categories/${encodeURIComponent('随笔')}/` },
+  { label: '随笔', desc: `${essayCount} 篇随笔`, href: `/archives/?cat=${encodeURIComponent('随笔')}` },
   { label: '填词', desc: '153 个词牌 · 3 韵书', href: '/poetry' },
   { label: '影廊', desc: `${galleryCount} 幅照片与插画`, href: '/images' },
   { label: '归档', desc: `共 ${posts.length} 篇 · 按年编次`, href: '/archives' },
@@ -46,34 +46,43 @@ const fortunePoems = quoteData.reduce((list, item) => {
 ---
 
 <BaseLayout title="Yuki-Nova · 个人名片" description="Yuki-Nova" width="home">
-  <div class="flex flex-col items-center text-center py-4 sm:py-12 animate-fade-in">
-    <!-- 圆头像 -->
-    <div class="relative mb-5 group">
+  <div class="flex flex-col items-center text-center py-4 sm:py-12">
+    <!-- 圆头像：本地化防网络失败，外加宣纸双环裱框 -->
+    <div
+      class="relative mb-5 group p-1.5 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--paper-edge)] hover:border-[var(--indigo)] transition-colors duration-300 paper-reveal"
+      style="--reveal-delay: 0ms"
+    >
       <img
-        src="https://github.com/Yuki-Nova.png"
+        src="/avatar.png"
         alt="Yuki-Nova"
-        class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border border-[var(--line-strong)] bg-[var(--surface-2)] transition-transform duration-500 group-hover:scale-105"
+        class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover bg-[var(--surface-2)] block transition-transform duration-500 group-hover:scale-[1.03]"
         loading="eager"
       />
     </div>
 
     <!-- 名号与自述 -->
-    <h1 class="text-2xl sm:text-4xl font-serif font-semibold text-[var(--text)] tracking-[0.14em] sm:tracking-widest mb-2">
+    <h1
+      class="text-2xl sm:text-4xl font-serif font-semibold text-[var(--text)] tracking-[0.14em] sm:tracking-widest mb-2 paper-reveal"
+      style="--reveal-delay: 50ms"
+    >
       Yuki-Nova
     </h1>
-    <p class="text-xs sm:text-sm font-sans text-[var(--muted)] tracking-wider mb-8 sm:mb-10 max-w-md px-2">
+    <p
+      class="text-xs sm:text-sm font-sans text-[var(--muted)] tracking-wider mb-8 sm:mb-10 max-w-xl px-2 paper-reveal"
+      style="--reveal-delay: 90ms"
+    >
       Software Developer · Classical Poet · Photography Enthusiast
     </p>
 
     <!-- 门户入口卡片 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 w-full max-w-3xl text-left">
-      {entries.map((entry) => (
+      {entries.map((entry, idx) => (
         <a
           href={entry.href}
           target={entry.external ? '_blank' : undefined}
           rel={entry.external ? 'noopener noreferrer' : undefined}
-          class="paper-card p-4 sm:p-5 no-underline group"
-          data-tilt
+          class="paper-card paper-portal-card paper-reveal p-4 sm:p-5 no-underline group"
+          style={`--reveal-delay: ${80 + idx * 40}ms`}
         >
           <div class="font-serif font-semibold text-sm text-[var(--text)] group-hover:text-[var(--indigo)] transition-colors flex items-center justify-between gap-2">
             <span>{entry.label}</span>
@@ -85,6 +94,6 @@ const fortunePoems = quoteData.reduce((list, item) => {
     </div>
   </div>
 
-  <!-- 拈阄·抽诗签：置于 animate-fade-in 容器之外，避免 transform 影响 fixed 定位 -->
+  <!-- 拈阄·抽诗签：置于独立节点，避免 transform 影响 fixed 定位 -->
   <PoemFortune client:idle poems={fortunePoems} />
 </BaseLayout>

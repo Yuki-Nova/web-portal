@@ -180,17 +180,17 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* ── 触发按钮：右下角常驻小签 ── */
+/* ── 触发按钮：右下角常驻小签（低于 SearchModal z-50） ── */
 .fortune-trigger {
   position: fixed;
   right: 1.25rem;
   bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  z-index: 60;
+  z-index: 30;
   width: 44px;
   height: 44px;
   padding: 0;
   cursor: pointer;
-  box-shadow: var(--shadow-paper);
+  box-shadow: var(--paper-edge);
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
 }
 
@@ -203,11 +203,11 @@ onBeforeUnmount(() => {
 
 .fortune-trigger:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-paper-hover);
+  box-shadow: var(--paper-edge-hover);
 }
 
 .fortune-trigger:focus-visible {
-  outline: 1px solid var(--color-seal);
+  outline: 1px solid var(--seal);
   outline-offset: 2px;
 }
 
@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
 .fortune-layer {
   position: fixed;
   inset: 0;
-  z-index: 140;
+  z-index: 50;
 }
 
 .fortune-layer__backdrop {
@@ -253,8 +253,8 @@ onBeforeUnmount(() => {
   gap: 0.5rem;
   font-family: var(--font-serif);
   font-size: 0.75rem;
-  color: var(--color-seal);
-  border-bottom: 1px solid var(--color-border);
+  color: var(--seal-text);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 0.6rem;
 }
 
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   line-height: 1;
   font-size: 0.95rem;
-  color: var(--color-ink-faint);
+  color: var(--faint);
   background: none;
   border: none;
   cursor: pointer;
@@ -283,8 +283,8 @@ onBeforeUnmount(() => {
 }
 
 .fortune-panel__close:hover {
-  color: var(--color-ink);
-  background-color: rgb(var(--color-ink-rgb) / 0.06);
+  color: var(--text);
+  background-color: rgb(var(--text-rgb) / 0.06);
 }
 
 .fortune-panel__body {
@@ -300,10 +300,10 @@ onBeforeUnmount(() => {
   width: 1.5rem;
   height: 1.5rem;
   margin-bottom: 0.7rem;
-  border: 1px solid var(--color-seal-border);
+  border: 1px solid var(--seal-border);
   border-radius: 0;
-  background-color: var(--color-seal-soft);
-  color: var(--color-seal);
+  background-color: var(--seal-soft);
+  color: var(--seal-text);
   font-family: var(--font-serif);
   font-size: 0.7rem;
 }
@@ -314,14 +314,14 @@ onBeforeUnmount(() => {
   font-size: 1rem;
   line-height: 1.9;
   letter-spacing: 0.04em;
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .fortune-panel__source {
   margin: 0.7rem 0 0;
   font-family: var(--font-serif);
   font-size: 0.75rem;
-  color: var(--color-ink-muted);
+  color: var(--muted);
 }
 
 .fortune-panel__actions {
@@ -329,16 +329,16 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 0.5rem;
   padding-top: 0.8rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--line);
 }
 
 .fortune-btn {
   flex: 1 1 auto;
   padding: 0.35rem 0.7rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--line);
   border-radius: 0;
   background-color: transparent;
-  color: var(--color-ink-muted);
+  color: var(--muted);
   font-family: var(--font-serif);
   font-size: 0.72rem;
   text-align: center;
@@ -348,31 +348,31 @@ onBeforeUnmount(() => {
 }
 
 .fortune-btn:hover {
-  color: var(--color-seal);
-  border-color: var(--color-seal-border);
-  background-color: var(--color-seal-soft);
+  color: var(--seal-text);
+  border-color: var(--seal-border);
+  background-color: var(--seal-soft);
 }
 
 .fortune-btn--primary {
-  color: var(--color-seal);
-  border-color: var(--color-seal-border);
-  background-color: var(--color-seal-soft);
+  color: var(--seal-text);
+  border-color: var(--seal-border);
+  background-color: var(--seal-soft);
 }
 
 .fortune-panel__tip {
   min-height: 1rem;
   margin: 0.6rem 0 0;
   font-size: 0.68rem;
-  color: var(--color-ink-faint);
+  color: var(--faint);
   text-align: center;
 }
 
 .fortune-panel__tip.ok {
-  color: var(--color-success);
+  color: var(--ok);
 }
 
 .fortune-panel__tip.warn {
-  color: var(--color-danger);
+  color: var(--danger);
 }
 
 /* ── 摇签动效：竹签轻摇，签面淡出淡入 ── */
